@@ -477,7 +477,9 @@
     "resetLinkSentToast": "Link zum Zurücksetzen wurde gesendet. Bitte prüfe deine E-Mails.",
     "authFailedToast": "Anmeldung fehlgeschlagen",
     "googleSignInFailedToast": "Google-Anmeldung fehlgeschlagen",
-    "idleSignedOut": "Sie wurden nach 60 Sekunden Inaktivität abgemeldet. Ihr Warenkorb bleibt gespeichert."
+    "idleSignedOut": "Sie wurden nach 60 Sekunden Inaktivität abgemeldet. Ihr Warenkorb bleibt gespeichert.",
+    "register": "Registrieren",
+    "accountOptions": "Kontozugang"
   },
   "resetPassword": {
     "title": "Passwort zurücksetzen",

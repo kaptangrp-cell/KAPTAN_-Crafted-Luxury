@@ -1,3 +1,4 @@
+import { StockCorrection } from "./StockCorrection";
 import { receiveLabelBatch } from "@/lib/receive-label-batch";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
@@ -42,6 +43,8 @@ export function OperationsDesk({
   const manageRecord = useServerFn(adminManageRecord);
   const [editingPurchase, setEditingPurchase] = useState<string | null>(null);
   const receive = useServerFn(scanWarehouseUnit);
+  const [withoutInvoice, setWithoutInvoice] = useState(false);
+  const [correctionReason, setCorrectionReason] = useState("");
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [selectedPurchase, setSelectedPurchase] = useState("");
   const [receivedAck, setReceivedAck] = useState(false);
@@ -97,7 +100,16 @@ export function OperationsDesk({
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      const detail = e instanceof Error ? e.message : String(e);
+      setError(
+        detail.includes("inventory_purchases_document_id_key") ||
+          detail.includes("INVOICE_ALREADY_LINKED")
+          ? tr(
+              "This invoice is already linked to a delivery. Open the existing delivery below, or choose Without invoice / missed stock for a stock correction.",
+              "Diese Rechnung gehört bereits zu einer Lieferung. Öffnen Sie die vorhandene Lieferung oder wählen Sie Ohne Rechnung / fehlender Bestand für eine Bestandskorrektur.",
+            )
+          : detail,
+      );
     } finally {
       lock.current = false;
       setBusy(false);
@@ -129,7 +141,13 @@ export function OperationsDesk({
         getState: async (id) => (await lookup({ data: { code: `KPT:UNIT:1:${id}` } })).state,
         receive: (id, operation) =>
           receive({
-            data: { unit: id, action: "receive", order: "", reason: "", operation },
+            data: {
+              unit: id,
+              action: "receive",
+              order: "",
+              reason: correctionReason ? `Stock correction: ${correctionReason}` : "",
+              operation,
+            },
           }),
         progress: setReceiveProgress,
         invalidStateMessage: tr(
@@ -394,210 +412,267 @@ export function OperationsDesk({
           </nav>
           {step === 1 && (
             <>
-              <h3 className="mb-3 font-serif text-xl">
-                {tr("Record a delivery", "Lieferung erfassen")}
-              </h3>
-              <p className="mb-4 text-sm text-muted-foreground">
-                {tr(
-                  "For your salt lamps: choose each product, enter the quantity you bought, and attach the supplier invoice or delivery document.",
-                  "Für Ihre Salzlampen: Produkt auswählen, gekaufte Menge eintragen und Lieferantenrechnung oder Lieferbeleg anhängen.",
-                )}
-              </p>
-              <form
-                className="space-y-4"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void run(async () => {
-                    const data = { supplier, reference, date, document, lines };
-                    const body = JSON.stringify(data);
-                    if (pendingPurchase.current?.body !== body)
-                      pendingPurchase.current = { body, id: crypto.randomUUID() };
-                    const savedId = await save({
-                      data: { id: pendingPurchase.current.id, ...data },
-                    });
-                    setSelectedPurchase(savedId);
-                    setStep(2);
-                    pendingPurchase.current = null;
-                    setSupplier("");
-                    setReference("");
-                    setDocument("");
-                    setFilename("");
-                    setLines([{ variant: "", quantity: 1 }]);
-                    await purchases.refetch();
-                    setMessage(
-                      tr(
-                        "Delivery saved. Choose how many labels you need below.",
-                        "Lieferung gespeichert. Wählen Sie unten die benötigte Etikettenanzahl.",
-                      ),
-                    );
-                  });
-                }}
-              >
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label>
-                    {tr("Supplier", "Lieferant")}
-                    <input
-                      className={input}
-                      value={supplier}
-                      onChange={(e) => setSupplier(e.target.value)}
-                      required
-                      maxLength={200}
-                    />
-                  </label>
-                  <label>
-                    {tr("Order / invoice reference", "Bestell- / Rechnungsnummer")}
-                    <input
-                      className={input}
-                      value={reference}
-                      onChange={(e) => setReference(e.target.value)}
-                      required
-                      maxLength={100}
-                    />
-                  </label>
-                  <label>
-                    {tr("Order date", "Bestelldatum")}
-                    <input
-                      type="date"
-                      className={input}
-                      value={date}
-                      onChange={(e) => setDate(e.target.value)}
-                      required
-                    />
-                  </label>
-                  <label>
+              <div className="mb-5 grid grid-cols-2 gap-3">
+                {[false, true].map((value) => (
+                  <button
+                    key={String(value)}
+                    type="button"
+                    disabled={busy}
+                    aria-pressed={withoutInvoice === value}
+                    onClick={() => {
+                      setWithoutInvoice(value);
+                      setError("");
+                    }}
+                    className={`rounded-xl border p-3 ${withoutInvoice === value ? "border-gold bg-gold text-black" : "border-gold/30 text-gold"}`}
+                  >
+                    {value
+                      ? tr("Without invoice / missed stock", "Ohne Rechnung / fehlender Bestand")
+                      : tr("Delivery with invoice", "Lieferung mit Rechnung")}
+                  </button>
+                ))}
+              </div>
+              {withoutInvoice ? (
+                <StockCorrection
+                  products={catalog.data?.products ?? []}
+                  onSetup={onSetup}
+                  onCreated={(created, reason) => {
+                    setSheet(created);
+                    setCorrectionReason(reason);
+                    setReceivedAck(false);
+                    setReceiveProgress(0);
+                    setStep(3);
+                    void cache.invalidateQueries({ queryKey: ["warehouse-admin"] });
+                  }}
+                />
+              ) : (
+                <>
+                  <h3 className="mb-3 font-serif text-xl">
+                    {tr("Record a delivery", "Lieferung erfassen")}
+                  </h3>
+                  <p className="mb-4 text-sm text-muted-foreground">
                     {tr(
-                      "Upload order or advance invoice",
-                      "Bestellung oder Anzahlungsrechnung hochladen",
+                      "Choose each product, enter the quantity you bought, and attach the supplier invoice or delivery document. For missed goods without an invoice, use the option above.",
+                      "Produkt auswählen, gekaufte Menge eintragen und Lieferantenrechnung oder Lieferbeleg anhängen. Für fehlende Ware ohne Rechnung nutzen Sie die Option oben.",
                     )}
-                    <input
-                      type="file"
-                      accept=".pdf,.png,.jpg,.jpeg,.xml"
-                      disabled={busy}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        e.target.value = "";
-                        if (file)
-                          void run(async () => {
-                            const doc = await readFile(file);
-                            setDocument(doc.id);
-                            setFilename(file.name);
-                          });
-                      }}
-                    />
-                    {filename && <span className="block text-sm text-primary">{filename}</span>}
-                  </label>
-                </div>
-                {lines.map((line, index) => (
-                  <div key={index} className="flex gap-2">
-                    <label className="flex-1">
-                      {tr("Product / colour / size", "Produkt / Farbe / Größe")}
-                      <select
-                        className={input}
-                        value={line.variant}
-                        required
-                        onChange={(e) =>
-                          setLines((old) =>
-                            old.map((x, i) =>
-                              i === index ? { ...x, variant: e.target.value } : x,
-                            ),
-                          )
-                        }
-                      >
-                        <option value="">{tr("Choose product", "Produkt wählen")}</option>
-                        {catalog.data?.products?.flatMap((p) =>
-                          p.variants.length
-                            ? p.variants.map((v) => (
-                                <option key={v.id} value={v.id}>
-                                  {p.name} · {v.name}
-                                </option>
-                              ))
-                            : [
-                                <option key={p.id} disabled>
-                                  {p.name} ·{" "}
-                                  {tr("Set up tracking first", "Zuerst Verfolgung einrichten")}
-                                </option>,
-                              ],
+                  </p>
+                  {document &&
+                    purchases.data?.purchases
+                      .filter((p) => p.document_id === document)
+                      .map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          className="warehouse-button mb-4"
+                          onClick={() => {
+                            setSelectedPurchase(p.id);
+                            setStep(2);
+                            setError("");
+                          }}
+                        >
+                          {tr("Open existing delivery", "Vorhandene Lieferung öffnen")}:{" "}
+                          {p.reference}
+                        </button>
+                      ))}
+                  <form
+                    className="space-y-4"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void run(async () => {
+                        setCorrectionReason("");
+                        if (purchases.data?.purchases.some((p) => p.document_id === document))
+                          throw new Error("INVOICE_ALREADY_LINKED");
+                        const data = { supplier, reference, date, document, lines };
+                        const body = JSON.stringify(data);
+                        if (pendingPurchase.current?.body !== body)
+                          pendingPurchase.current = { body, id: crypto.randomUUID() };
+                        const savedId = await save({
+                          data: { id: pendingPurchase.current.id, ...data },
+                        });
+                        setSelectedPurchase(savedId);
+                        setStep(2);
+                        pendingPurchase.current = null;
+                        setSupplier("");
+                        setReference("");
+                        setDocument("");
+                        setFilename("");
+                        setLines([{ variant: "", quantity: 1 }]);
+                        await purchases.refetch();
+                        setMessage(
+                          tr(
+                            "Delivery saved. Choose how many labels you need below.",
+                            "Lieferung gespeichert. Wählen Sie unten die benötigte Etikettenanzahl.",
+                          ),
+                        );
+                      });
+                    }}
+                  >
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label>
+                        {tr("Supplier", "Lieferant")}
+                        <input
+                          className={input}
+                          value={supplier}
+                          onChange={(e) => setSupplier(e.target.value)}
+                          required
+                          maxLength={200}
+                        />
+                      </label>
+                      <label>
+                        {tr("Order / invoice reference", "Bestell- / Rechnungsnummer")}
+                        <input
+                          className={input}
+                          value={reference}
+                          onChange={(e) => setReference(e.target.value)}
+                          required
+                          maxLength={100}
+                        />
+                      </label>
+                      <label>
+                        {tr("Order date", "Bestelldatum")}
+                        <input
+                          type="date"
+                          className={input}
+                          value={date}
+                          onChange={(e) => setDate(e.target.value)}
+                          required
+                        />
+                      </label>
+                      <label>
+                        {tr(
+                          "Upload order or advance invoice",
+                          "Bestellung oder Anzahlungsrechnung hochladen",
                         )}
-                      </select>
-                    </label>
-                    <label className="w-24">
-                      {tr("Quantity", "Menge")}
-                      <input
-                        type="number"
-                        min={1}
-                        max={10000}
-                        required
-                        className={input}
-                        value={line.quantity}
-                        onChange={(e) =>
-                          setLines((old) =>
-                            old.map((x, i) =>
-                              i === index ? { ...x, quantity: Number(e.target.value) } : x,
-                            ),
-                          )
-                        }
-                      />
-                    </label>
-                    {lines.length > 1 && (
+                        <input
+                          type="file"
+                          accept=".pdf,.png,.jpg,.jpeg,.xml"
+                          disabled={busy}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            if (file)
+                              void run(async () => {
+                                const doc = await readFile(file);
+                                setDocument(doc.id);
+                                setFilename(file.name);
+                              });
+                          }}
+                        />
+                        {filename && <span className="block text-sm text-primary">{filename}</span>}
+                      </label>
+                    </div>
+                    {lines.map((line, index) => (
+                      <div key={index} className="flex gap-2">
+                        <label className="flex-1">
+                          {tr("Product / colour / size", "Produkt / Farbe / Größe")}
+                          <select
+                            className={input}
+                            value={line.variant}
+                            required
+                            onChange={(e) =>
+                              setLines((old) =>
+                                old.map((x, i) =>
+                                  i === index ? { ...x, variant: e.target.value } : x,
+                                ),
+                              )
+                            }
+                          >
+                            <option value="">{tr("Choose product", "Produkt wählen")}</option>
+                            {catalog.data?.products?.flatMap((p) =>
+                              p.variants.length
+                                ? p.variants.map((v) => (
+                                    <option key={v.id} value={v.id}>
+                                      {p.name} · {v.name}
+                                    </option>
+                                  ))
+                                : [
+                                    <option key={p.id} disabled>
+                                      {p.name} ·{" "}
+                                      {tr("Set up tracking first", "Zuerst Verfolgung einrichten")}
+                                    </option>,
+                                  ],
+                            )}
+                          </select>
+                        </label>
+                        <label className="w-24">
+                          {tr("Quantity", "Menge")}
+                          <input
+                            type="number"
+                            min={1}
+                            max={10000}
+                            required
+                            className={input}
+                            value={line.quantity}
+                            onChange={(e) =>
+                              setLines((old) =>
+                                old.map((x, i) =>
+                                  i === index ? { ...x, quantity: Number(e.target.value) } : x,
+                                ),
+                              )
+                            }
+                          />
+                        </label>
+                        {lines.length > 1 && (
+                          <button
+                            type="button"
+                            aria-label={tr("Remove item", "Artikel entfernen")}
+                            onClick={() => setLines((old) => old.filter((_, i) => i !== index))}
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    <div className="flex gap-3">
                       <button
                         type="button"
-                        aria-label={tr("Remove item", "Artikel entfernen")}
-                        onClick={() => setLines((old) => old.filter((_, i) => i !== index))}
+                        className="warehouse-button"
+                        disabled={lines.length >= 100}
+                        onClick={() => setLines((old) => [...old, { variant: "", quantity: 1 }])}
                       >
-                        ×
+                        {tr("+ Add item", "+ Artikel")}
                       </button>
-                    )}
-                  </div>
-                ))}
-                <div className="flex gap-3">
-                  <button
-                    type="button"
-                    className="warehouse-button"
-                    disabled={lines.length >= 100}
-                    onClick={() => setLines((old) => [...old, { variant: "", quantity: 1 }])}
-                  >
-                    {tr("+ Add item", "+ Artikel")}
-                  </button>
-                  <button className="warehouse-button" disabled={busy || !document}>
-                    {tr("Save & continue to labels", "Speichern & weiter zu Etiketten")}
-                  </button>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {tr(
-                    "Uploading preserves evidence; it does not mark an advance as paid or book an expense. Payments and landed costs are reviewed in Finance.",
-                    "Der Upload archiviert den Beleg. Anzahlungen werden dadurch nicht als bezahlt oder als Aufwand gebucht. Zahlungen und Einstandskosten werden in Finanzen geprüft.",
+                      <button className="warehouse-button" disabled={busy || !document}>
+                        {tr("Save & continue to labels", "Speichern & weiter zu Etiketten")}
+                      </button>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {tr(
+                        "Uploading preserves evidence; it does not mark an advance as paid or book an expense. Payments and landed costs are reviewed in Finance.",
+                        "Der Upload archiviert den Beleg. Anzahlungen werden dadurch nicht als bezahlt oder als Aufwand gebucht. Zahlungen und Einstandskosten werden in Finanzen geprüft.",
+                      )}
+                    </p>
+                  </form>
+                  {!document && (
+                    <p className="mt-2 text-sm text-amber-300">
+                      {tr(
+                        "Attach the supplier document above to continue.",
+                        "Zum Fortfahren oben den Lieferantenbeleg anhängen.",
+                      )}
+                    </p>
                   )}
-                </p>
-              </form>
-              {!document && (
-                <p className="mt-2 text-sm text-amber-300">
-                  {tr(
-                    "Attach the supplier document above to continue.",
-                    "Zum Fortfahren oben den Lieferantenbeleg anhängen.",
+                  {onSetup ? (
+                    <button
+                      type="button"
+                      onClick={onSetup}
+                      className="mt-3 inline-block text-sm text-gold underline"
+                    >
+                      {tr(
+                        "Product missing? Set up stock tracking",
+                        "Produkt fehlt? Bestandsverfolgung einrichten",
+                      )}
+                    </button>
+                  ) : (
+                    <Link
+                      to="/admin/inventory"
+                      className="mt-3 inline-block text-sm text-gold underline"
+                    >
+                      {tr(
+                        "Product missing? Set up stock tracking",
+                        "Produkt fehlt? Bestandsverfolgung einrichten",
+                      )}
+                    </Link>
                   )}
-                </p>
-              )}
-              {onSetup ? (
-                <button
-                  type="button"
-                  onClick={onSetup}
-                  className="mt-3 inline-block text-sm text-gold underline"
-                >
-                  {tr(
-                    "Product missing? Set up stock tracking",
-                    "Produkt fehlt? Bestandsverfolgung einrichten",
-                  )}
-                </button>
-              ) : (
-                <Link
-                  to="/admin/inventory"
-                  className="mt-3 inline-block text-sm text-gold underline"
-                >
-                  {tr(
-                    "Product missing? Set up stock tracking",
-                    "Produkt fehlt? Bestandsverfolgung einrichten",
-                  )}
-                </Link>
+                </>
               )}
             </>
           )}

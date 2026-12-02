@@ -262,15 +262,26 @@ export function Header() {
                   {t("nav.logout")}
                 </DropdownMenuItem>
               ) : (
-                <DropdownMenuItem
-                  asChild
-                  className="rounded-lg px-3 py-3 text-gold focus:bg-gold/10 focus:text-gold"
-                >
-                  <Link to="/auth">
-                    <User size={16} />
-                    {t("nav.signInRegister")}
-                  </Link>
-                </DropdownMenuItem>
+                <>
+                  <DropdownMenuItem
+                    asChild
+                    className="rounded-lg px-3 py-3 text-gold focus:bg-gold/10 focus:text-gold"
+                  >
+                    <Link to="/auth" search={{ mode: "signin" }}>
+                      <User size={16} />
+                      {t("auth.signIn")}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    asChild
+                    className="mt-1 rounded-lg bg-gold px-3 py-3 font-semibold text-black focus:bg-gold/80 focus:text-black"
+                  >
+                    <Link to="/auth" search={{ mode: "signup" }}>
+                      <User size={16} />
+                      {t("auth.register")}
+                    </Link>
+                  </DropdownMenuItem>
+                </>
               )}
             </DropdownMenuContent>
           </DropdownMenu>

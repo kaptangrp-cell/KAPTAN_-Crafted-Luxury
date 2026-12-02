@@ -192,6 +192,40 @@ test("purchase labels retain identities, enforce quantities and permissions, and
       "Retry does not allocate more units",
     );
     assert.equal((await trace(lamps[0].unit_number)).rows[0].result.id, lamps[0].id);
+    // Missed stock uses the existing label workflow without inventing an invoice or purchase.
+    const correctionUnit = (
+      await db.query("SELECT purchase_line_id,state FROM inventory_units WHERE id=$1", [
+        lamps[0].id,
+      ])
+    ).rows[0];
+    assert.equal(correctionUnit.purchase_line_id, null);
+    assert.equal(
+      (await db.query("SELECT stock_quantity FROM products WHERE id=$1", [other])).rows[0]
+        .stock_quantity,
+      0,
+    );
+    const correctionOperation = randomUUID();
+    const correctionArgs = [
+      lamps[0].id,
+      "Stock correction: missed in initial count",
+      correctionOperation,
+    ];
+    await db.query("SELECT warehouse_scan($1,'receive','',$2,$3)", correctionArgs);
+    await db.query("SELECT warehouse_scan($1,'receive','',$2,$3)", correctionArgs);
+    assert.equal(
+      (await db.query("SELECT stock_quantity FROM products WHERE id=$1", [other])).rows[0]
+        .stock_quantity,
+      1,
+    );
+    assert.equal(
+      (
+        await db.query(
+          "SELECT reason FROM inventory_events WHERE unit_id=$1 AND new_state='available'",
+          [lamps[0].id],
+        )
+      ).rows[0].reason,
+      correctionArgs[1],
+    );
     await db.query("UPDATE inventory_barcode_series SET last_number=9999 WHERE product_id=$1", [
       other,
     ]);

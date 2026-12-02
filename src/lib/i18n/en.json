@@ -477,7 +477,9 @@
     "resetLinkSentToast": "Password reset link sent. Please check your email.",
     "authFailedToast": "Authentication failed",
     "googleSignInFailedToast": "Google sign-in failed",
-    "idleSignedOut": "You have been signed out after 60 seconds of inactivity. Your basket is saved."
+    "idleSignedOut": "You have been signed out after 60 seconds of inactivity. Your basket is saved.",
+    "register": "Register",
+    "accountOptions": "Account access"
   },
   "resetPassword": {
     "title": "Reset Password",

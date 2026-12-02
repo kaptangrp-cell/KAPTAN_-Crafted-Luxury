@@ -1,5 +1,5 @@
 import { PrivacyNotice } from "@/components/common/PrivacyNotice";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
@@ -8,6 +8,9 @@ import { startGoogleSignIn } from "@/lib/google-auth";
 import { PageLayout } from "@/components/layout/PageLayout";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (search: Record<string, unknown>): { mode?: "signin" | "signup" } => ({
+    mode: search.mode === "signup" ? ("signup" as const) : ("signin" as const),
+  }),
   head: () => ({ meta: [{ title: "Sign In — KAPTAN" }] }),
   component: AuthPage,
 });
@@ -15,7 +18,11 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"signin" | "signup" | "forgot">("signin");
+  const search = Route.useSearch();
+  const [mode, setMode] = useState<"signin" | "signup" | "forgot">(search.mode ?? "signin");
+  useEffect(() => {
+    setMode(search.mode ?? "signin");
+  }, [search.mode]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -90,6 +97,20 @@ function AuthPage() {
           KAPTAN
         </Link>
 
+        <div className="mt-6 grid w-full grid-cols-2 gap-3" aria-label={t("auth.accountOptions")}>
+          {(["signin", "signup"] as const).map((value) => (
+            <button
+              type="button"
+              key={value}
+              disabled={loading}
+              aria-pressed={mode === value}
+              onClick={() => setMode(value)}
+              className={`min-h-12 rounded-lg border px-4 py-3 text-base font-semibold ${mode === value ? "border-gold bg-gold text-black" : "border-gold text-gold hover:bg-gold/10"}`}
+            >
+              {t(value === "signin" ? "auth.signIn" : "auth.register")}
+            </button>
+          ))}
+        </div>
         <h1 className="mt-6 font-serif text-3xl font-semibold text-white">
           {mode === "signin" && t("auth.welcomeBack")}
           {mode === "signup" && t("auth.createAccount")}

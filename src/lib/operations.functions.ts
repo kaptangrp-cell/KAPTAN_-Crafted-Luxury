@@ -11,9 +11,11 @@ async function rpc<T>(
   const { data, error } = await (client as SupabaseClient).rpc(name, args);
   if (error)
     throw new Error(
-      error.code === "PGRST202"
-        ? "Install the unit operations migration before use."
-        : error.message,
+      error.code === "23505" && error.message.includes("inventory_purchases_document_id_key")
+        ? "INVOICE_ALREADY_LINKED"
+        : error.code === "PGRST202"
+          ? "Install the unit operations migration before use."
+          : error.message,
     );
   return data as T;
 }
