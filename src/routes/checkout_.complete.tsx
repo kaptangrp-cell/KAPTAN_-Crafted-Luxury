@@ -70,6 +70,18 @@ function CheckoutComplete() {
             {t("checkout.checkPayment")}
           </button>
         )}
+        {paid && !userId && (
+          <div className="mt-6 rounded-xl border border-gold/20 p-5">
+            <p className="text-sm text-white/70">{t("checkout.registerAfterPurchase")}</p>
+            <Link
+              to="/auth"
+              search={{ mode: "signup" }}
+              className="mt-3 inline-block rounded-lg bg-gold px-5 py-3 font-semibold text-black"
+            >
+              {t("auth.register")}
+            </Link>
+          </div>
+        )}
         <div className="mt-8 flex flex-wrap justify-center gap-6">
           {!paid && (
             <Link to="/cart" className="text-gold underline">

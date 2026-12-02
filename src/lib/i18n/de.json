@@ -264,7 +264,16 @@
     "checkPayment": "Zahlungsstatus prüfen",
     "paymentFailedTitle": "Zahlung nicht abgeschlossen",
     "paymentFailedBody": "Es wurde keine Bestellung aufgegeben. Ihre Artikel sind weiterhin im Warenkorb.",
-    "backToCart": "Zurück zum Warenkorb"
+    "backToCart": "Zurück zum Warenkorb",
+    "buyNow": "Jetzt kaufen",
+    "guestIntro": "Als Gast bestellen — kein Konto erforderlich.",
+    "quickIntro": "Kontaktdaten, Lieferung und Zahlung auf einer Seite.",
+    "quickSteps": "Lieferdaten → Sicher bezahlen → Bestätigung",
+    "billingOptions": "Geschäftlicher Kauf oder abweichende Rechnungsadresse (optional)",
+    "addressExtras": "Wohnung, Adresszusatz oder Region (optional)",
+    "continueWithTotal": "Weiter zur Zahlung · {{total}}",
+    "paymentSafety": "Deine Bestellung wird erst nach erfolgreicher Zahlung bestätigt. Bei Abbruch oder fehlgeschlagener Zahlung bleibt dein Warenkorb erhalten.",
+    "registerAfterPurchase": "Möchtest du ein Konto für zukünftige Besuche? Die Registrierung ist freiwillig."
   },
   "paypalReturn": {
     "missingToken": "PayPal-Bestätigungstoken fehlt.",

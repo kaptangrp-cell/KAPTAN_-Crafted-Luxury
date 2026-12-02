@@ -303,7 +303,12 @@ function ProductDetailPage() {
   const firstImage = media.find((m) => m.media_type !== "video") ?? media[0];
 
   const variants = product.product_variants ?? [];
-  const variant = variants.find((v) => v.id === variantId) ?? null;
+  const availableVariants = variants.filter(
+    (v) => v.is_available !== false && v.stock_quantity !== 0,
+  );
+  const variant =
+    variants.find((v) => v.id === variantId) ??
+    (availableVariants.length === 1 ? availableVariants[0] : null);
   useEffect(() => {
     setVariantId(null);
     setGalleryColor("");
@@ -565,7 +570,7 @@ function ProductDetailPage() {
               <ProductOptionPicker
                 key={product.id}
                 options={variants}
-                selectedId={variantId}
+                selectedId={variant?.id ?? null}
                 basePrice={Number(product.price)}
                 colorImages={colorImages}
                 onColorChange={(color) => {
@@ -628,7 +633,7 @@ function ProductDetailPage() {
                 className="flex items-center justify-center gap-2 bg-gold py-3 text-sm font-bold uppercase tracking-wider text-black transition-colors hover:bg-gold-vivid disabled:opacity-50"
               >
                 <CreditCard size={16} />
-                {t("buyer.checkout")}
+                {t("checkout.buyNow")}
               </button>
             </div>
 
@@ -1139,7 +1144,7 @@ function ProductDetailPage() {
             className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-gold px-3 text-sm font-semibold text-black disabled:opacity-50 sm:flex-none sm:px-8"
           >
             <CreditCard size={16} />
-            {t("buyer.checkout")}
+            {t("checkout.buyNow")}
           </button>
           {outOfStock && (
             <span className="w-full text-center text-xs text-red-400 sm:w-auto">

@@ -262,7 +262,7 @@ export function ProductCard({ product }: ProductCardProps) {
           disabled={!product.is_available || product.stock_quantity <= 0}
           className="mt-2 flex min-h-11 w-full items-center justify-center rounded-full border border-gold/50 text-sm font-semibold text-gold hover:bg-gold/10 disabled:opacity-50"
         >
-          {t("buyer.checkout")}
+          {t("checkout.buyNow")}
         </button>
         {needsOption && (
           <p className="mt-2 text-center text-xs text-white/60">

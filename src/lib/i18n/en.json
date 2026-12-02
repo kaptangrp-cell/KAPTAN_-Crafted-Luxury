@@ -264,7 +264,16 @@
     "checkPayment": "Check payment status",
     "paymentFailedTitle": "Payment not completed",
     "paymentFailedBody": "No order was placed. Your items are still in your cart.",
-    "backToCart": "Back to cart"
+    "backToCart": "Back to cart",
+    "buyNow": "Buy now",
+    "guestIntro": "Checkout as a guest — no account required.",
+    "quickIntro": "Your details, delivery and payment in one place.",
+    "quickSteps": "Delivery details → Secure payment → Confirmation",
+    "billingOptions": "Business purchase or different billing address (optional)",
+    "addressExtras": "Apartment, address addition or region (optional)",
+    "continueWithTotal": "Continue to payment · {{total}}",
+    "paymentSafety": "Your order is confirmed after successful payment. If payment fails or is cancelled, your basket is kept.",
+    "registerAfterPurchase": "Want an account for future visits? Registration is optional."
   },
   "paypalReturn": {
     "missingToken": "Missing PayPal confirmation token.",

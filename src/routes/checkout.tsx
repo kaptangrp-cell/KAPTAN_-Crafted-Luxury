@@ -247,6 +247,7 @@ function CheckoutPage() {
   const saveAddressFn = useServerFn(saveAddress);
   const rememberPaymentMethodFn = useServerFn(rememberPaymentMethod);
   const [submitting, setSubmitting] = useState(false);
+  const submitLock = useRef(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const total = subtotal();
@@ -376,15 +377,9 @@ function CheckoutPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitLock.current) return;
 
-    if (!cartHydrated)
-      return (
-        <PageLayout>
-          <p role="status" className="px-4 py-20 text-center text-white/70">
-            {t("cart.loadingSaved")}
-          </p>
-        </PageLayout>
-      );
+    if (!cartHydrated) return;
 
     if (items.length === 0) {
       toast.error(t("checkout.emptyCartError"));
@@ -404,6 +399,7 @@ function CheckoutPage() {
       return;
     }
 
+    submitLock.current = true;
     setSubmitting(true);
 
     try {
@@ -478,9 +474,19 @@ function CheckoutPage() {
         forgetAttempt();
       toast.error(err instanceof Error ? err.message : t("checkout.orderFailedToast"));
     } finally {
+      submitLock.current = false;
       setSubmitting(false);
     }
   }
+
+  if (!cartHydrated)
+    return (
+      <PageLayout>
+        <p role="status" className="px-4 py-20 text-center text-white/70">
+          {t("cart.loadingSaved")}
+        </p>
+      </PageLayout>
+    );
 
   if (items.length === 0) {
     return (
@@ -502,6 +508,10 @@ function CheckoutPage() {
     <PageLayout>
       <section className="mx-auto max-w-6xl px-4 py-12 md:px-6">
         <h1 className="font-serif text-4xl font-semibold text-white">{t("checkout.title")}</h1>
+        <p className="mt-3 text-white/70">
+          {t(user ? "checkout.quickIntro" : "checkout.guestIntro")}
+        </p>
+        <p className="mt-2 text-sm text-gold">{t("checkout.quickSteps")}</p>
 
         {!cardEnabled && !paypalEnabled && (
           <p className="mt-4 text-amber-200" role="status">
@@ -519,16 +529,7 @@ function CheckoutPage() {
                 )}
           </p>
         )}
-        <PrivacyNotice purpose="checkout" />
-        <div className="mt-8 space-y-5">
-          <BillingFields
-            value={billing}
-            onChange={(value) => {
-              setBilling(value);
-              setBillingError("");
-            }}
-            error={billingError}
-          />
+        <div className="mt-6">
           <ExpressCheckout
             billing={billing}
             enabled={
@@ -552,7 +553,7 @@ function CheckoutPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="grid gap-8 md:grid-cols-[1fr_360px]">
-          <div className="space-y-8">
+          <fieldset disabled={submitting} className="min-w-0 space-y-6">
             <section>
               <h2 className="font-serif text-lg text-gold">{t("checkout.contactSection")}</h2>
               <div className="mt-3 grid gap-3 md:grid-cols-2">
@@ -624,13 +625,7 @@ function CheckoutPage() {
                   error={errors.line1}
                   required
                 />
-                <Field
-                  className="md:col-span-2"
-                  label={t("checkout.addressLine2")}
-                  value={form.line2}
-                  onChange={(v) => set("line2", v)}
-                  autoComplete="address-line2"
-                />
+
                 <Field
                   label={t("checkout.city")}
                   value={form.city}
@@ -639,12 +634,7 @@ function CheckoutPage() {
                   error={errors.city}
                   required
                 />
-                <Field
-                  label={t("checkout.stateRegion")}
-                  value={form.state}
-                  onChange={(v) => set("state", v)}
-                  autoComplete="address-level1"
-                />
+
                 <Field
                   label={t("checkout.postalCode")}
                   value={form.postal_code}
@@ -676,6 +666,27 @@ function CheckoutPage() {
                 </label>
               </div>
 
+              <details className="mt-3 text-sm text-white/70">
+                <summary className="cursor-pointer text-gold">
+                  {t("checkout.addressExtras")}
+                </summary>
+                <div className="mt-3 grid gap-3 md:grid-cols-2">
+                  <Field
+                    className="md:col-span-2"
+                    label={t("checkout.addressLine2")}
+                    value={form.line2}
+                    onChange={(v) => set("line2", v)}
+                    autoComplete="address-line2"
+                  />
+                  <Field
+                    label={t("checkout.stateRegion")}
+                    value={form.state}
+                    onChange={(v) => set("state", v)}
+                    autoComplete="address-level1"
+                  />
+                </div>
+              </details>
+
               {user && selectedAddressId === "new" && (
                 <label className="mt-3 flex items-center gap-2 text-sm text-white/70">
                   <input
@@ -688,6 +699,16 @@ function CheckoutPage() {
                 </label>
               )}
             </section>
+
+            <BillingFields
+              compact
+              value={billing}
+              onChange={(value) => {
+                setBilling(value);
+                setBillingError("");
+              }}
+              error={billingError}
+            />
 
             <section>
               <h2 className="font-serif text-lg text-gold">{t("checkout.paymentMethodSection")}</h2>
@@ -749,7 +770,10 @@ function CheckoutPage() {
               </div>
             </section>
 
-            <section>
+            <details>
+              <summary className="cursor-pointer text-sm text-gold">
+                {t("checkout.orderNotesSection")}
+              </summary>
               <label htmlFor="order-notes" className="font-serif text-lg text-gold">
                 {t("checkout.orderNotesSection")}
               </label>
@@ -760,8 +784,8 @@ function CheckoutPage() {
                 rows={3}
                 className="mt-2 w-full border border-gold/20 bg-[#1A1A1A] p-3 text-sm text-white outline-none focus:border-gold"
               />
-            </section>
-          </div>
+            </details>
+          </fieldset>
 
           <aside className="h-fit border border-gold/20 bg-[#1A1A1A] p-6 md:order-none md:sticky md:top-24 md:self-start">
             <div className="flex items-center justify-between">
@@ -778,6 +802,16 @@ function CheckoutPage() {
             <ul className="mt-4 space-y-3 border-b border-gold/10 pb-4">
               {items.map((i) => (
                 <li key={i.id} className="flex items-start justify-between gap-2 text-xs">
+                  <img
+                    src={i.imageUrl || "/product-placeholder.svg"}
+                    onError={(event) => {
+                      const image = event.currentTarget;
+                      if (image.getAttribute("src") !== "/product-placeholder.svg")
+                        image.src = "/product-placeholder.svg";
+                    }}
+                    alt=""
+                    className="h-16 w-16 shrink-0 rounded object-contain bg-white/5"
+                  />
                   <div className="flex-1">
                     <span className="text-white/80">
                       <CatalogText text={i.name} />
@@ -791,6 +825,7 @@ function CheckoutPage() {
                     <div className="mt-1.5 flex items-center gap-1.5">
                       <button
                         type="button"
+                        disabled={submitting}
                         onClick={() => updateQuantity(i.id, i.quantity - 1)}
                         aria-label={t("cart.decreaseQuantity")}
                         className="flex h-9 w-9 items-center justify-center border border-gold/20 text-gold/70 hover:border-gold hover:text-gold"
@@ -800,6 +835,7 @@ function CheckoutPage() {
                       <span className="min-w-[1.5ch] text-center text-white/60">{i.quantity}</span>
                       <button
                         type="button"
+                        disabled={submitting}
                         onClick={() => updateQuantity(i.id, i.quantity + 1)}
                         aria-label={t("cart.increaseQuantity")}
                         className="flex h-9 w-9 items-center justify-center border border-gold/20 text-gold/70 hover:border-gold hover:text-gold"
@@ -808,6 +844,7 @@ function CheckoutPage() {
                       </button>
                       <button
                         type="button"
+                        disabled={submitting}
                         onClick={() => removeItem(i.id)}
                         aria-label={t("cart.removeItem")}
                         className="ml-1 flex h-9 w-9 items-center justify-center text-white/30 hover:text-red-400"
@@ -840,6 +877,7 @@ function CheckoutPage() {
               </div>
             </dl>
 
+            <p className="mt-4 text-xs text-white/60">{t("checkout.paymentSafety")}</p>
             <PrivacyNotice purpose="checkout" />
             <button
               type="submit"
@@ -850,7 +888,14 @@ function CheckoutPage() {
               }
               className="mt-6 w-full bg-gold py-3 text-sm font-bold uppercase tracking-wider text-black transition-colors hover:bg-gold-vivid disabled:opacity-50"
             >
-              {submitting ? t("checkout.placingOrder") : t("checkout.placeOrder")}
+              {submitting
+                ? t("checkout.placingOrder")
+                : t("checkout.continueWithTotal", {
+                    total: new Intl.NumberFormat(i18n.language, {
+                      style: "currency",
+                      currency: "EUR",
+                    }).format(grandTotal),
+                  })}
             </button>
 
             <p className="mt-3 text-center text-xs text-white/40">
