@@ -32,6 +32,13 @@ export function LabelSheet({ labels }: { labels: UnitLabel[] }) {
   const printSheet = useRef<HTMLDivElement>(null);
   const [images, setImages] = useState<Record<string, string>>({});
   const [error, setError] = useState(false);
+  const [paper, setPaper] = useState("4x6in");
+  const paperSizes = [
+    { id: "4x6in", name: "4 × 6 in (102 × 152 mm)", width: 101.6, height: 152.4 },
+    { id: "3x5in", name: "3 × 5 in (76 × 127 mm)", width: 76.2, height: 127 },
+    { id: "6x4cm", name: "6 × 4 cm (60 × 40 mm)", width: 60, height: 40 },
+    { id: "5x3cm", name: "5 × 3 cm (50 × 30 mm)", width: 50, height: 30 },
+  ];
   useEffect(() => {
     setError(false);
     try {
@@ -60,7 +67,18 @@ export function LabelSheet({ labels }: { labels: UnitLabel[] }) {
   function printLabels(labelId?: string) {
     const sheet = printSheet.current;
     if (!sheet) return;
+    const size = paperSizes.find((option) => option.id === paper)!;
+    const pageStyle = document.createElement("style");
+    pageStyle.textContent = `@page kaptanLabel { size: ${size.width}mm ${size.height}mm; margin: 0; }`;
+    document.head.appendChild(pageStyle);
+    sheet.style.setProperty("--label-width", `${size.width}mm`);
+    sheet.style.setProperty("--label-height", `${size.height}mm`);
+    sheet.style.setProperty("--label-scale", String(Math.min(size.width / 76, size.height / 51)));
     sheet.id = "warehouse-labels";
+    const visibleCards = Array.from(sheet.querySelectorAll<HTMLElement>("[data-label-id]")).filter(
+      (card) => !labelId || card.dataset.labelId === labelId,
+    );
+    if (visibleCards.length) visibleCards[visibleCards.length - 1].dataset.printLast = "true";
     if (labelId) {
       sheet.dataset.single = "true";
       for (const card of sheet.querySelectorAll<HTMLElement>("[data-label-id]")) {
@@ -70,7 +88,10 @@ export function LabelSheet({ labels }: { labels: UnitLabel[] }) {
     try {
       window.print();
     } finally {
+      pageStyle.remove();
       sheet.removeAttribute("id");
+      for (const card of sheet.querySelectorAll<HTMLElement>("[data-print-last]"))
+        delete card.dataset.printLast;
       delete sheet.dataset.single;
       for (const card of sheet.querySelectorAll<HTMLElement>("[data-print-hidden]")) {
         delete card.dataset.printHidden;
@@ -82,10 +103,25 @@ export function LabelSheet({ labels }: { labels: UnitLabel[] }) {
     <section>
       <p className="mt-4 text-sm text-muted-foreground">
         {i18n.resolvedLanguage?.startsWith("de")
-          ? "Barcode-Etiketten · 76 × 51 mm · Mit 100 % / tatsächlicher Größe drucken. Nachdrucke behalten dieselbe Artikelnummer."
-          : "Barcode labels · 76 × 51 mm · Print at 100% / actual size. Reprints keep the same unit number."}
+          ? "Ein Etikett pro Seite. Papierformat im Druckdialog passend auswählen, Skalierung 100 %, Ränder und Kopf-/Fußzeilen ausschalten. Nachdrucke behalten dieselbe Artikelnummer."
+          : "One label per page. Match the paper size in the print dialog, use 100% scale, and turn off margins and headers/footers. Reprints keep the same unit number."}
       </p>
+      <label className="mt-4 block text-sm text-gold">
+        {i18n.resolvedLanguage?.startsWith("de") ? "Etikettenformat" : "Sticker size"}
+        <select
+          value={paper}
+          onChange={(event) => setPaper(event.target.value)}
+          className="mt-2 block rounded border border-gold/40 bg-black p-3 text-white"
+        >
+          {paperSizes.map((size) => (
+            <option key={size.id} value={size.id}>
+              {size.name}
+            </option>
+          ))}
+        </select>
+      </label>
       <button
+        type="button"
         disabled={Object.keys(images).length !== labels.length}
         onClick={() => printLabels()}
         className="warehouse-button my-4"
