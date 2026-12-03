@@ -66,6 +66,17 @@
   margin-top: 3px;
 }
 @media print {
+  #warehouse-labels .barcode-print-one,
+  #warehouse-labels [data-print-hidden="true"] {
+    display: none !important;
+  }
+  #warehouse-labels.barcode-sheet[data-single="true"] {
+    grid-template-columns: 76mm;
+    width: 76mm;
+  }
+  #warehouse-labels .barcode-label-card {
+    break-inside: avoid;
+  }
   #warehouse-labels.barcode-sheet {
     display: grid;
     grid-template-columns: 76mm 76mm;

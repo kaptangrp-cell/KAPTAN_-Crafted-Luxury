@@ -57,6 +57,26 @@ export function LabelSheet({ labels }: { labels: UnitLabel[] }) {
       setError(true);
     }
   }, [labels]);
+  function printLabels(labelId?: string) {
+    const sheet = printSheet.current;
+    if (!sheet) return;
+    sheet.id = "warehouse-labels";
+    if (labelId) {
+      sheet.dataset.single = "true";
+      for (const card of sheet.querySelectorAll<HTMLElement>("[data-label-id]")) {
+        card.dataset.printHidden = String(card.dataset.labelId !== labelId);
+      }
+    }
+    try {
+      window.print();
+    } finally {
+      sheet.removeAttribute("id");
+      delete sheet.dataset.single;
+      for (const card of sheet.querySelectorAll<HTMLElement>("[data-print-hidden]")) {
+        delete card.dataset.printHidden;
+      }
+    }
+  }
   if (!labels.length) return null;
   return (
     <section>
@@ -67,16 +87,7 @@ export function LabelSheet({ labels }: { labels: UnitLabel[] }) {
       </p>
       <button
         disabled={Object.keys(images).length !== labels.length}
-        onClick={() => {
-          const sheet = printSheet.current;
-          if (!sheet) return;
-          sheet.id = "warehouse-labels";
-          try {
-            window.print();
-          } finally {
-            sheet.removeAttribute("id");
-          }
-        }}
+        onClick={() => printLabels()}
         className="warehouse-button my-4"
       >
         {t("warehouse.print", { count: labels.length })}
@@ -89,21 +100,39 @@ export function LabelSheet({ labels }: { labels: UnitLabel[] }) {
           const option =
             parts[0] === "KP" ? `${colours[parts[2]] ?? l.variant} · SIZE ${parts[3]}` : l.variant;
           return (
-            <article key={l.id} className="warehouse-label barcode-label">
-              <header className="barcode-label-heading">
-                <img src="/kaptan-logo.png" alt="KAPTAN" className="barcode-brand" />
-                <div>
-                  <h3>{title?.[0] ?? l.name}</h3>
-                  {title && <b>{title[1]}</b>}
-                  <p>{option}</p>
-                </div>
-              </header>
-              {images[l.id] && (
-                <img src={images[l.id]} alt={`Barcode ${l.unit_number}`} className="barcode-bars" />
-              )}
-              <strong className="barcode-number">{l.unit_number}</strong>
-              <footer>KAPTAN · KAPTANGRP.COM</footer>
-            </article>
+            <div key={l.id} data-label-id={l.id} className="barcode-label-card">
+              <button
+                type="button"
+                className="warehouse-button mb-3 w-full barcode-print-one"
+                disabled={!images[l.id]}
+                aria-label={`${i18n.resolvedLanguage?.startsWith("de") ? "Etikett drucken" : "Print label"} ${l.unit_number}`}
+                onClick={() => printLabels(l.id)}
+              >
+                {i18n.resolvedLanguage?.startsWith("de")
+                  ? "Dieses Etikett drucken"
+                  : "Print this label"}
+                <span className="ml-2 font-mono text-xs">{l.unit_number}</span>
+              </button>
+              <article className="warehouse-label barcode-label">
+                <header className="barcode-label-heading">
+                  <img src="/kaptan-logo.png" alt="KAPTAN" className="barcode-brand" />
+                  <div>
+                    <h3>{title?.[0] ?? l.name}</h3>
+                    {title && <b>{title[1]}</b>}
+                    <p>{option}</p>
+                  </div>
+                </header>
+                {images[l.id] && (
+                  <img
+                    src={images[l.id]}
+                    alt={`Barcode ${l.unit_number}`}
+                    className="barcode-bars"
+                  />
+                )}
+                <strong className="barcode-number">{l.unit_number}</strong>
+                <footer>KAPTAN · KAPTANGRP.COM</footer>
+              </article>
+            </div>
           );
         })}
       </div>
