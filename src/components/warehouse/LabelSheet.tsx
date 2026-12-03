@@ -3,6 +3,7 @@ import JsBarcode from "jsbarcode";
 import { useTranslation } from "react-i18next";
 import type { UnitLabel } from "@/lib/warehouse";
 import "./barcode-labels.css";
+import labelStyles from "./barcode-labels.css?inline";
 
 const names: Record<string, [string, string]> = {
   BSL: ["Kugel-Salzlampe", "Ball Salt Lamp"],
@@ -32,13 +33,7 @@ export function LabelSheet({ labels }: { labels: UnitLabel[] }) {
   const printSheet = useRef<HTMLDivElement>(null);
   const [images, setImages] = useState<Record<string, string>>({});
   const [error, setError] = useState(false);
-  const [paper, setPaper] = useState("4x6in");
-  const paperSizes = [
-    { id: "4x6in", name: "4 × 6 in (102 × 152 mm)", width: 101.6, height: 152.4 },
-    { id: "3x5in", name: "3 × 5 in (76 × 127 mm)", width: 76.2, height: 127 },
-    { id: "6x4cm", name: "6 × 4 cm (60 × 40 mm)", width: 60, height: 40 },
-    { id: "5x3cm", name: "5 × 3 cm (50 × 30 mm)", width: 50, height: 30 },
-  ];
+  const printing = useRef(false);
   useEffect(() => {
     setError(false);
     try {
@@ -64,38 +59,76 @@ export function LabelSheet({ labels }: { labels: UnitLabel[] }) {
       setError(true);
     }
   }, [labels]);
-  function printLabels(labelId?: string) {
+  async function printLabels(labelId?: string) {
     const sheet = printSheet.current;
-    if (!sheet) return;
-    const size = paperSizes.find((option) => option.id === paper)!;
-    const pageStyle = document.createElement("style");
-    pageStyle.textContent = `@page kaptanLabel { size: ${size.width}mm ${size.height}mm; margin: 0; }`;
-    document.head.appendChild(pageStyle);
-    sheet.style.setProperty("--label-width", `${size.width}mm`);
-    sheet.style.setProperty("--label-height", `${size.height}mm`);
-    sheet.style.setProperty("--label-scale", String(Math.min(size.width / 76, size.height / 51)));
-    sheet.id = "warehouse-labels";
-    const visibleCards = Array.from(sheet.querySelectorAll<HTMLElement>("[data-label-id]")).filter(
-      (card) => !labelId || card.dataset.labelId === labelId,
-    );
-    if (visibleCards.length) visibleCards[visibleCards.length - 1].dataset.printLast = "true";
-    if (labelId) {
-      sheet.dataset.single = "true";
-      for (const card of sheet.querySelectorAll<HTMLElement>("[data-label-id]")) {
-        card.dataset.printHidden = String(card.dataset.labelId !== labelId);
-      }
+    if (!sheet || printing.current) return;
+    printing.current = true;
+    // Isolate printing from the admin layout and its global print rules.
+    const frame = document.createElement("iframe");
+    frame.title = "KAPTAN label print";
+    frame.style.cssText = "position:fixed;left:-10000px;top:0;width:800px;height:600px;border:0";
+    document.body.appendChild(frame);
+    const doc = frame.contentDocument;
+    const printWindow = frame.contentWindow;
+    if (!doc || !printWindow) {
+      frame.remove();
+      printing.current = false;
+      return;
+    }
+    doc.open();
+    doc.write("<!doctype html><html><head><title>KAPTAN labels</title></head><body></body></html>");
+    doc.close();
+    const base = doc.createElement("base");
+    base.href = window.location.origin;
+    doc.head.appendChild(base);
+    const style = doc.createElement("style");
+    style.textContent =
+      labelStyles +
+      `
+      @page { size: 6in 4in; margin: 0; }
+      html, body { margin: 0; padding: 0; background: white; }
+      .sticker-page { width: 6in; height: 4in; padding: 3mm; box-sizing: border-box;
+        break-inside: avoid; break-after: page; page-break-after: always; }
+      .sticker-page:last-child { break-after: auto; page-break-after: auto; }
+      .sticker-page .barcode-label { width: 100%; height: 100%; aspect-ratio: auto;
+        box-sizing: border-box; padding: 4mm; border: .3mm solid black; border-radius: 2mm; }
+      .sticker-page .barcode-label h3 { font-size: 22pt; }
+      .sticker-page .barcode-label-heading { gap: 4mm; padding-bottom: 2mm; }
+      .sticker-page .barcode-label-heading b, .sticker-page .barcode-label-heading p { font-size: 11pt; letter-spacing: .3mm; }
+      .sticker-page .barcode-number { font-size: 20pt; letter-spacing: .5mm; }
+      .sticker-page .barcode-label footer { font-size: 10pt; letter-spacing: .5mm; margin-top: 1mm; }
+      .barcode-label { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    `;
+    doc.head.appendChild(style);
+    for (const card of sheet.querySelectorAll<HTMLElement>("[data-label-id]")) {
+      if (labelId && card.dataset.labelId !== labelId) continue;
+      const label = card.querySelector(".barcode-label");
+      if (!label) continue;
+      const page = doc.createElement("div");
+      page.className = "sticker-page";
+      page.appendChild(label.cloneNode(true));
+      doc.body.appendChild(page);
     }
     try {
-      window.print();
-    } finally {
-      pageStyle.remove();
-      sheet.removeAttribute("id");
-      for (const card of sheet.querySelectorAll<HTMLElement>("[data-print-last]"))
-        delete card.dataset.printLast;
-      delete sheet.dataset.single;
-      for (const card of sheet.querySelectorAll<HTMLElement>("[data-print-hidden]")) {
-        delete card.dataset.printHidden;
-      }
+      await Promise.all(Array.from(doc.images).map((image) => image.decode()));
+      await doc.fonts.ready;
+      // Keep the document alive until the dialog closes (including non-blocking browsers).
+      printWindow.addEventListener(
+        "afterprint",
+        () => {
+          printing.current = false;
+          setTimeout(() => frame.remove(), 0);
+        },
+        {
+          once: true,
+        },
+      );
+      printWindow.focus();
+      printWindow.print();
+    } catch {
+      frame.remove();
+      printing.current = false;
+      setError(true);
     }
   }
   if (!labels.length) return null;
@@ -103,23 +136,9 @@ export function LabelSheet({ labels }: { labels: UnitLabel[] }) {
     <section>
       <p className="mt-4 text-sm text-muted-foreground">
         {i18n.resolvedLanguage?.startsWith("de")
-          ? "Ein Etikett pro Seite. Papierformat im Druckdialog passend auswählen, Skalierung 100 %, Ränder und Kopf-/Fußzeilen ausschalten. Nachdrucke behalten dieselbe Artikelnummer."
-          : "One label per page. Match the paper size in the print dialog, use 100% scale, and turn off margins and headers/footers. Reprints keep the same unit number."}
+          ? "4 × 6 Zoll · Ein Etikett pro Sticker. Im Druckdialog 4 × 6 Zoll, Querformat und 100 % auswählen. Kopf-/Fußzeilen ausschalten."
+          : "4 × 6 inches · One label per sticker. Choose 4 × 6 paper, landscape and 100% scale in the print dialog. Turn off headers/footers."}
       </p>
-      <label className="mt-4 block text-sm text-gold">
-        {i18n.resolvedLanguage?.startsWith("de") ? "Etikettenformat" : "Sticker size"}
-        <select
-          value={paper}
-          onChange={(event) => setPaper(event.target.value)}
-          className="mt-2 block rounded border border-gold/40 bg-black p-3 text-white"
-        >
-          {paperSizes.map((size) => (
-            <option key={size.id} value={size.id}>
-              {size.name}
-            </option>
-          ))}
-        </select>
-      </label>
       <button
         type="button"
         disabled={Object.keys(images).length !== labels.length}
