@@ -1,3 +1,4 @@
+import { clearCheckoutDraft } from "@/lib/checkout-draft";
 import { idleKey, readActivity, sessionExpired } from "@/lib/session-idle";
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -25,6 +26,7 @@ export function useAuth() {
       }
       const currentRevision = ++revision;
       const store = useAuthStore.getState();
+      if (store.user?.id && store.user.id !== user?.id) clearCheckoutDraft();
       clearAccountCache(queryClient, store.user?.id, user?.id);
       store.setUser(user);
       if (store.user?.id !== user?.id) store.setLoading(Boolean(user));

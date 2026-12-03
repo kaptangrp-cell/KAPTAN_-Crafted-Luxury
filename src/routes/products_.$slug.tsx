@@ -542,6 +542,9 @@ function ProductDetailPage() {
             <Link to="/shipping" className="mt-2 block text-xs text-white/60 hover:text-gold">
               {t("catalog.delivery")}
             </Link>
+            {!outOfStock && (
+              <p className="mt-2 text-sm text-white/70">{t("checkout.deliveryEstimate")}</p>
+            )}
             <p className="mt-2 text-sm">
               {outOfStock ? (
                 <span className="text-red-400">{t("pdp.outOfStock")}</span>

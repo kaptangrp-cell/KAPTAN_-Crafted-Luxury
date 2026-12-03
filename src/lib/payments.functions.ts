@@ -1,3 +1,4 @@
+import { shippingPhoneRequired } from "@/lib/checkout-phone";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getStripeClient } from "@/lib/payments/stripe.server";
@@ -33,6 +34,7 @@ export const getPaymentAvailability = createServerFn({ method: "POST" }).handler
     if (error) ready = false;
   }
   return {
+    phoneRequired: shippingPhoneRequired(),
     card: ready && Boolean(getStripeClient() && process.env.STRIPE_WEBHOOK_SECRET),
     paypal: ready && isPaypalConfigured(),
   };

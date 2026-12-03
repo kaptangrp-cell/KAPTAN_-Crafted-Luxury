@@ -218,6 +218,9 @@ export function ProductCard({ product }: ProductCardProps) {
         {product.stock_quantity > (product.low_stock_threshold ?? 5) && (
           <p className="mt-2 text-xs text-green-400">{t("pdp.inStock")}</p>
         )}
+        {product.is_available !== false && product.stock_quantity > 0 && (
+          <p className="mt-2 text-xs text-white/60">{t("checkout.deliveryEstimate")}</p>
+        )}
         {!!product.product_variants?.length && quickOption && selectedOptions.length === 1 ? (
           <p className="mt-3 text-xs text-white/70">
             <CatalogText text={quickOption.variant_value ?? ""} />
@@ -229,7 +232,17 @@ export function ProductCard({ product }: ProductCardProps) {
               <select
                 aria-label={`${t("options.choose")}: ${translateCatalogText(product.name, i18n.language)}`}
                 value={quickOption?.id ?? ""}
-                onChange={(e) => setOptionId(e.target.value)}
+                onChange={(e) => {
+                  setOptionId(e.target.value);
+                  const selected = product.product_variants?.find((v) => v.id === e.target.value);
+                  if (selected)
+                    setColor(
+                      optionParts({
+                        variant_type: selected.variant_type ?? "",
+                        variant_value: selected.variant_value ?? "",
+                      }).color ?? "",
+                    );
+                }}
                 className="mt-1 min-h-11 w-full rounded-lg border border-gold/30 bg-black px-3 text-sm text-white"
               >
                 <option value="">{t("options.choose")}</option>

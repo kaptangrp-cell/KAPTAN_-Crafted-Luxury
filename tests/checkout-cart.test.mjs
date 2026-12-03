@@ -15,9 +15,9 @@ globalThis.localStorage = memoryStorage();
 globalThis.sessionStorage = memoryStorage();
 globalThis.window = { localStorage: globalThis.localStorage };
 const { useCartStore } = await import("../src/stores/cartStore.ts");
-const source = (
-  await readFile(new URL("../src/lib/checkout-attempt.ts", import.meta.url), "utf8")
-).replace("@/stores/cartStore", new URL("../src/stores/cartStore.ts", import.meta.url).href);
+const source = (await readFile(new URL("../src/lib/checkout-attempt.ts", import.meta.url), "utf8"))
+  .replace("@/stores/cartStore", new URL("../src/stores/cartStore.ts", import.meta.url).href)
+  .replace("@/lib/checkout-draft", new URL("../src/lib/checkout-draft.ts", import.meta.url).href);
 const compiled = ts.transpileModule(source, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
 }).outputText;

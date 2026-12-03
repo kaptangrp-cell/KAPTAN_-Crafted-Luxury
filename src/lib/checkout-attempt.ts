@@ -1,3 +1,4 @@
+import { clearCheckoutDraft } from "@/lib/checkout-draft";
 import { useCartStore } from "@/stores/cartStore";
 
 type Attempt = {
@@ -60,4 +61,5 @@ export async function finishAttempt(orderId: string) {
       cart.updateQuantity(current.id, Math.max(0, current.quantity - purchased.quantity));
   }
   forgetAttempt(orderId);
+  clearCheckoutDraft();
 }

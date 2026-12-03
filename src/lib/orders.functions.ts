@@ -1,3 +1,4 @@
+import { CheckoutPhoneSchema, shippingPhoneRequired } from "@/lib/checkout-phone";
 import { BillingInputSchema, billingSnapshot } from "@/lib/billing";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -5,7 +6,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const AddressSchema = z.object({
   full_name: z.string().min(1).max(120),
-  phone: z.string().min(3).max(40),
+  phone: CheckoutPhoneSchema,
   line1: z.string().min(1).max(200),
   line2: z.string().max(200).optional().nullable(),
   city: z.string().min(1).max(80),
@@ -25,7 +26,7 @@ const CreateOrderSchema = z.object({
   expectedTotal: z.number().finite().min(0),
   customer_name: z.string().min(1).max(120),
   customer_email: z.string().email(),
-  customer_phone: z.string().min(3).max(40),
+  customer_phone: CheckoutPhoneSchema,
   shipping_address: AddressSchema,
   billing: BillingInputSchema,
   items: z.array(CartItemSchema).min(1).max(50),
@@ -36,6 +37,8 @@ const CreateOrderSchema = z.object({
 export const createOrder = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => CreateOrderSchema.parse(input))
   .handler(async ({ data }) => {
+    if (shippingPhoneRequired() && (!data.customer_phone || !data.shipping_address.phone))
+      throw new Error("A phone number is required for delivery.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { authenticatedUserId, checkoutOwner, checkoutOrigin, digest } =
       await import("@/lib/payments/checkout.server");

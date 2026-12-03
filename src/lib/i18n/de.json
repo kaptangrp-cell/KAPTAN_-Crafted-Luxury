@@ -113,7 +113,7 @@
     "items": [
       {
         "q": "Wie lange dauert der Versand?",
-        "a": "Wir liefern derzeit ausschließlich innerhalb Deutschlands. Aktuelle Lieferzeiten erfahren Sie auf Anfrage."
+        "a": "DHL · Voraussichtliche Lieferung: 3–5 Arbeitstage nach Zahlungseingang (Deutschland)."
       },
       {
         "q": "Woher kommen eure Produkte?",
@@ -131,7 +131,7 @@
   },
   "shipping": {
     "title": "Versandinformationen",
-    "p1": "Wir liefern derzeit ausschließlich innerhalb Deutschlands. Aktuelle Lieferzeiten erfahren Sie auf Anfrage.",
+    "p1": "DHL · Voraussichtliche Lieferung: 3–5 Arbeitstage nach Zahlungseingang (Deutschland).",
     "p2": "Der Versand kostet 5,99 €. Ab einem Warenwert von über 50 € ist der Versand kostenlos.",
     "p3": "Internationale Lieferungen sind im Checkout noch nicht verfügbar."
   },
@@ -245,7 +245,7 @@
     "paymentCouldNotComplete": "Zahlung konnte nicht abgeschlossen werden",
     "freeShippingLabel": "Kostenloser Versand",
     "standardShippingLabel": "Standardversand",
-    "standardShippingDetail": "3–6 Werktage",
+    "standardShippingDetail": "3–5 Arbeitstage nach Zahlungseingang",
     "errorRequired": "Dieses Feld ist erforderlich",
     "errorInvalidEmail": "Gib eine gültige E-Mail-Adresse ein",
     "errorFixFields": "Bitte korrigiere die markierten Felder",
@@ -273,7 +273,15 @@
     "addressExtras": "Wohnung, Adresszusatz oder Region (optional)",
     "continueWithTotal": "Weiter zur Zahlung · {{total}}",
     "paymentSafety": "Deine Bestellung wird erst nach erfolgreicher Zahlung bestätigt. Bei Abbruch oder fehlgeschlagener Zahlung bleibt dein Warenkorb erhalten.",
-    "registerAfterPurchase": "Möchtest du ein Konto für zukünftige Besuche? Die Registrierung ist freiwillig."
+    "registerAfterPurchase": "Möchtest du ein Konto für zukünftige Besuche? Die Registrierung ist freiwillig.",
+    "detailsRestored": "Deine Angaben wurden in diesem Tab wiederhergestellt.",
+    "clearDetails": "Angaben löschen",
+    "phoneOptional": "Telefon (optional)",
+    "phoneRequired": "Telefon (für die Lieferung erforderlich)",
+    "phoneHelp": "Nur für Rückfragen zu deiner Lieferung.",
+    "phoneInvalid": "Gib eine gültige Telefonnummer ein oder lasse das Feld leer.",
+    "deliveryEstimate": "DHL · Voraussichtliche Lieferung: 3–5 Arbeitstage nach Zahlungseingang (Deutschland).",
+    "addressHelp": "Nutze die Adress-Autovervollständigung deines Browsers, wähle eine gespeicherte Adresse oder gib deine Adresse selbst ein."
   },
   "paypalReturn": {
     "missingToken": "PayPal-Bestätigungstoken fehlt.",

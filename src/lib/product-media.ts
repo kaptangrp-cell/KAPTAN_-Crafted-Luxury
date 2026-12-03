@@ -25,9 +25,16 @@ export function galleryForColor<T extends { url: string; sort_order?: number | n
   const sorted = [...images].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
   if (!color) return sorted;
   const matching = sorted.filter((image) =>
-    details.some((d) => d.url === image.url && d.color.toLowerCase() === color.toLowerCase()),
+    details.some(
+      (d) => d.url === image.url && d.color.trim().toLowerCase() === color.trim().toLowerCase(),
+    ),
   );
-  const shared = sorted.filter((image) => !details.find((d) => d.url === image.url)?.color);
+  // Untagged video may showcase another colour: keep it in the general gallery only.
+  const shared = sorted.filter(
+    (image) =>
+      !details.find((d) => d.url === image.url)?.color &&
+      !/\.(mp4|webm|mov)(?:[?#]|$)/i.test(image.url),
+  );
   // Never present a different colour as the selected colour's photograph.
   return [...matching, ...shared];
 }

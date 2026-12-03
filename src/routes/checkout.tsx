@@ -1,3 +1,4 @@
+import { readCheckoutDraft, saveCheckoutDraft, clearCheckoutDraft } from "@/lib/checkout-draft";
 import { CatalogText } from "@/components/common/CatalogText";
 import { PrivacyNotice } from "@/components/common/PrivacyNotice";
 import { SHIPPING_GROSS } from "@/lib/tax";
@@ -54,6 +55,7 @@ function ExpressCheckout({
   enabled,
   amount,
   shippingAmount,
+  phoneRequired,
   items,
   onOrderPlaced,
 }: {
@@ -61,6 +63,7 @@ function ExpressCheckout({
   enabled: boolean;
   amount: number;
   shippingAmount: number;
+  phoneRequired: boolean;
   items: ExpressCheckoutItem[];
   onOrderPlaced: (orderId: string) => void;
 }) {
@@ -88,7 +91,7 @@ function ExpressCheckout({
         total: { label: "KAPTAN", amount: Math.round(amount * 100) },
         requestPayerName: true,
         requestPayerEmail: true,
-        requestPayerPhone: true,
+        requestPayerPhone: phoneRequired,
         requestShipping: true,
         shippingOptions: [
           {
@@ -186,7 +189,14 @@ function ExpressCheckout({
       button?.destroy();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, amount, shippingAmount, JSON.stringify(items), JSON.stringify(billing)]);
+  }, [
+    enabled,
+    amount,
+    shippingAmount,
+    phoneRequired,
+    JSON.stringify(items),
+    JSON.stringify(billing),
+  ]);
 
   if (!STRIPE_ENABLED || !enabled) return null;
 
@@ -218,7 +228,7 @@ function CheckoutPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { items, subtotal, removeItem, updateQuantity } = useCartStore();
-  const { user, profile } = useAuthStore();
+  const { user, profile, isLoading: authLoading } = useAuthStore();
   const availabilityFn = useServerFn(getPaymentAvailability);
   const cancelFn = useServerFn(cancelCheckout);
   const { cancelOrderId } = Route.useSearch();
@@ -271,6 +281,9 @@ function CheckoutPage() {
 
   const [billing, setBilling] = useState<BillingInput>({ ...emptyBilling });
   const [billingError, setBillingError] = useState("");
+  const [draftOwner, setDraftOwner] = useState<string | null>(null);
+  const [draftRestored, setDraftRestored] = useState(false);
+  const owner = user?.id ?? "guest";
   const [form, setForm] = useState({
     customer_name: profile?.full_name ?? "",
     customer_email: user?.email ?? "",
@@ -284,6 +297,42 @@ function CheckoutPage() {
     payment_method: initialPaymentMethod as (typeof PAYMENT_METHODS)[number],
     notes: "",
   });
+
+  useEffect(() => {
+    if (authLoading || draftOwner === owner) return;
+    const draft = readCheckoutDraft(owner);
+    if (draft) {
+      setForm(draft.form);
+      setBilling(draft.billing);
+      prefilledDefault.current = true;
+      setDraftRestored(true);
+    } else {
+      setForm({
+        customer_name: profile?.full_name ?? "",
+        customer_email: user?.email ?? "",
+        customer_phone: profile?.phone ?? "",
+        line1: "",
+        line2: "",
+        city: "",
+        state: "",
+        postal_code: "",
+        country: "DE",
+        payment_method: "card",
+        notes: "",
+      });
+      setBilling({ ...emptyBilling });
+      prefilledDefault.current = false;
+      setDraftRestored(false);
+    }
+    setSelectedAddressId("new");
+    setSaveThisAddress(false);
+    setDraftOwner(owner);
+  }, [authLoading, owner, draftOwner, profile, user]);
+
+  useEffect(() => {
+    if (authLoading || draftOwner !== owner) return;
+    saveCheckoutDraft({ owner, savedAt: Date.now(), form: { ...form, country: "DE" }, billing });
+  }, [authLoading, draftOwner, owner, form, billing]);
 
   useEffect(() => {
     if (!availability) return;
@@ -310,7 +359,8 @@ function CheckoutPage() {
   // Prefill from the customer's default saved address the first time their
   // address book loads, but only if they haven't already typed anything.
   useEffect(() => {
-    if (prefilledDefault.current || addresses.length === 0) return;
+    if (authLoading || draftOwner !== owner || prefilledDefault.current || addresses.length === 0)
+      return;
     prefilledDefault.current = true;
 
     const def = addresses.find((a) => a.is_default) ?? addresses[0];
@@ -328,7 +378,7 @@ function CheckoutPage() {
       postal_code: def.postal_code,
       country: def.country,
     }));
-  }, [addresses]);
+  }, [addresses, authLoading, draftOwner, owner]);
 
   function selectAddress(id: string) {
     setSelectedAddressId(id);
@@ -362,7 +412,13 @@ function CheckoutPage() {
     if (!form.customer_email.trim()) next.customer_email = t("checkout.errorRequired");
     else if (!EMAIL_RE.test(form.customer_email.trim()))
       next.customer_email = t("checkout.errorInvalidEmail");
-    if (!form.customer_phone.trim()) next.customer_phone = t("checkout.errorRequired");
+    if (availability?.phoneRequired && !form.customer_phone.trim())
+      next.customer_phone = t("checkout.errorRequired");
+    else if (
+      form.customer_phone.trim() &&
+      (form.customer_phone.trim().length < 3 || form.customer_phone.trim().length > 40)
+    )
+      next.customer_phone = t("checkout.phoneInvalid");
     if (!form.line1.trim()) next.line1 = t("checkout.errorRequired");
     if (!form.city.trim()) next.city = t("checkout.errorRequired");
     if (!form.postal_code.trim()) next.postal_code = t("checkout.errorRequired");
@@ -377,7 +433,7 @@ function CheckoutPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (submitLock.current) return;
+    if (submitLock.current || authLoading || draftOwner !== owner) return;
 
     if (!cartHydrated) return;
 
@@ -506,13 +562,42 @@ function CheckoutPage() {
 
   return (
     <PageLayout>
-      <section className="mx-auto max-w-6xl px-4 py-12 md:px-6">
+      <section className="mx-auto max-w-6xl px-4 pt-12 pb-32 md:py-12 md:px-6 [&:has(input:focus)_.mobile-checkout-bar]:hidden [&:has(textarea:focus)_.mobile-checkout-bar]:hidden [&:has(select:focus)_.mobile-checkout-bar]:hidden">
         <h1 className="font-serif text-4xl font-semibold text-white">{t("checkout.title")}</h1>
         <p className="mt-3 text-white/70">
           {t(user ? "checkout.quickIntro" : "checkout.guestIntro")}
         </p>
         <p className="mt-2 text-sm text-gold">{t("checkout.quickSteps")}</p>
 
+        {draftRestored && (
+          <p className="mt-3 text-sm text-white/70" role="status">
+            {t("checkout.detailsRestored")}{" "}
+            <button
+              type="button"
+              className="text-gold underline"
+              onClick={() => {
+                clearCheckoutDraft();
+                setForm({
+                  customer_name: "",
+                  customer_email: "",
+                  customer_phone: "",
+                  line1: "",
+                  line2: "",
+                  city: "",
+                  state: "",
+                  postal_code: "",
+                  country: "DE",
+                  payment_method: cardEnabled ? "card" : "paypal",
+                  notes: "",
+                });
+                setBilling({ ...emptyBilling });
+                setDraftRestored(false);
+              }}
+            >
+              {t("checkout.clearDetails")}
+            </button>
+          </p>
+        )}
         {!cardEnabled && !paypalEnabled && (
           <p className="mt-4 text-amber-200" role="status">
             {t("checkout.paymentUnavailable")}
@@ -539,6 +624,7 @@ function CheckoutPage() {
             }
             amount={grandTotal}
             shippingAmount={shipping}
+            phoneRequired={Boolean(availability?.phoneRequired)}
             items={items.map((i) => ({
               productId: i.productId,
               variantId: i.variantId,
@@ -552,8 +638,15 @@ function CheckoutPage() {
           />
         </div>
 
-        <form onSubmit={handleSubmit} className="grid gap-8 md:grid-cols-[1fr_360px]">
-          <fieldset disabled={submitting} className="min-w-0 space-y-6">
+        <form
+          id="quick-checkout-form"
+          onSubmit={handleSubmit}
+          className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_360px]"
+        >
+          <fieldset
+            disabled={submitting || authLoading || draftOwner !== owner}
+            className="min-w-0 space-y-6"
+          >
             <section>
               <h2 className="font-serif text-lg text-gold">{t("checkout.contactSection")}</h2>
               <div className="mt-3 grid gap-3 md:grid-cols-2">
@@ -575,15 +668,20 @@ function CheckoutPage() {
                   required
                 />
                 <Field
-                  label={t("checkout.phone")}
+                  label={t(
+                    availability?.phoneRequired
+                      ? "checkout.phoneRequired"
+                      : "checkout.phoneOptional",
+                  )}
                   type="tel"
                   value={form.customer_phone}
                   onChange={(v) => set("customer_phone", v)}
                   autoComplete="tel"
                   error={errors.customer_phone}
-                  required
+                  required={Boolean(availability?.phoneRequired)}
                 />
               </div>
+              <p className="mt-2 text-xs text-white/60">{t("checkout.phoneHelp")}</p>
             </section>
 
             <section>
@@ -591,6 +689,7 @@ function CheckoutPage() {
                 {t("checkout.shippingAddressSection")}
               </h2>
 
+              <p className="mt-2 text-xs text-white/60">{t("checkout.addressHelp")}</p>
               {user && addresses.length > 0 && (
                 <label className="mt-3 block">
                   <span className="mb-1 block text-xs uppercase tracking-wider text-gold/70">
@@ -620,8 +719,15 @@ function CheckoutPage() {
                   className="md:col-span-2"
                   label={t("checkout.addressLine1")}
                   value={form.line1}
-                  onChange={(v) => set("line1", v)}
-                  autoComplete="address-line1"
+                  onChange={(v) => {
+                    const match = addresses.find(
+                      (a) => a.line1 + ", " + a.postal_code + " " + a.city === v,
+                    );
+                    if (match) selectAddress(match.id);
+                    else set("line1", v);
+                  }}
+                  list={addresses.length ? "saved-street-addresses" : undefined}
+                  autoComplete="shipping address-line1"
                   error={errors.line1}
                   required
                 />
@@ -639,7 +745,8 @@ function CheckoutPage() {
                   label={t("checkout.postalCode")}
                   value={form.postal_code}
                   onChange={(v) => set("postal_code", v)}
-                  autoComplete="postal-code"
+                  autoComplete="shipping postal-code"
+                  inputMode="numeric"
                   error={errors.postal_code}
                   required
                 />
@@ -666,6 +773,13 @@ function CheckoutPage() {
                 </label>
               </div>
 
+              {addresses.length > 0 && (
+                <datalist id="saved-street-addresses">
+                  {addresses.map((a) => (
+                    <option key={a.id} value={a.line1 + ", " + a.postal_code + " " + a.city} />
+                  ))}
+                </datalist>
+              )}
               <details className="mt-3 text-sm text-white/70">
                 <summary className="cursor-pointer text-gold">
                   {t("checkout.addressExtras")}
@@ -878,6 +992,7 @@ function CheckoutPage() {
             </dl>
 
             <p className="mt-4 text-xs text-white/60">{t("checkout.paymentSafety")}</p>
+            <p className="mt-3 text-xs text-gold">{t("checkout.deliveryEstimate")}</p>
             <PrivacyNotice purpose="checkout" />
             <button
               type="submit"
@@ -912,7 +1027,7 @@ function CheckoutPage() {
               </Link>
             </p>
 
-            <div className="mt-5 flex items-center justify-center gap-4 border-t border-gold/10 pt-4 text-white/50">
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-4 border-t border-gold/10 pt-4 text-white/50">
               <span className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider">
                 <Lock size={13} className="text-gold" />
                 {t("checkout.secureCheckout")}
@@ -928,6 +1043,31 @@ function CheckoutPage() {
             </div>
           </aside>
         </form>
+        <div className="mobile-checkout-bar fixed inset-x-0 bottom-0 z-50 border-t border-gold/30 bg-black px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+          <div className="mx-auto flex max-w-lg items-center gap-3">
+            <div className="shrink-0 text-sm text-white/70">
+              {t("cart.total")}
+              <strong className="block text-lg text-gold">
+                {new Intl.NumberFormat(i18n.language, {
+                  style: "currency",
+                  currency: "EUR",
+                }).format(grandTotal)}
+              </strong>
+            </div>
+            <button
+              type="submit"
+              form="quick-checkout-form"
+              disabled={
+                submitting ||
+                (!cardEnabled && !paypalEnabled) ||
+                Boolean(cancelOrderId && !cancellation.isSuccess)
+              }
+              className="min-h-12 flex-1 rounded-lg bg-gold px-3 py-3 text-sm font-bold text-black disabled:opacity-50"
+            >
+              {submitting ? t("checkout.placingOrder") : t("checkout.placeOrder")}
+            </button>
+          </div>
+        </div>
       </section>
     </PageLayout>
   );
@@ -942,6 +1082,8 @@ function Field({
   className,
   autoComplete,
   error,
+  list,
+  inputMode,
 }: {
   label: string;
   value: string;
@@ -951,6 +1093,8 @@ function Field({
   className?: string;
   autoComplete?: string;
   error?: string;
+  list?: string;
+  inputMode?: "numeric" | "text";
 }) {
   const id = useId();
   return (
@@ -958,6 +1102,9 @@ function Field({
       <span className="mb-1 block text-xs uppercase tracking-wider text-gold/70">{label}</span>
       <input
         id={id}
+        name={autoComplete?.split(" ").at(-1) ?? id}
+        list={list}
+        inputMode={inputMode}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
         type={type}

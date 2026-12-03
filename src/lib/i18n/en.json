@@ -113,7 +113,7 @@
     "items": [
       {
         "q": "How long does shipping take?",
-        "a": "We currently deliver within Germany only. Contact us for current delivery estimates."
+        "a": "DHL · Estimated delivery: 3–5 working days after payment (Germany)."
       },
       {
         "q": "Where do your products come from?",
@@ -131,7 +131,7 @@
   },
   "shipping": {
     "title": "Shipping Info",
-    "p1": "We currently deliver within Germany only. Contact us for current delivery estimates.",
+    "p1": "DHL · Estimated delivery: 3–5 working days after payment (Germany).",
     "p2": "Delivery costs €5.99. Delivery is free when the product subtotal exceeds €50.",
     "p3": "International delivery is not available at checkout yet."
   },
@@ -245,7 +245,7 @@
     "paymentCouldNotComplete": "Payment could not be completed",
     "freeShippingLabel": "Free Shipping",
     "standardShippingLabel": "Standard Shipping",
-    "standardShippingDetail": "3–6 business days",
+    "standardShippingDetail": "3–5 working days after payment",
     "errorRequired": "This field is required",
     "errorInvalidEmail": "Enter a valid email address",
     "errorFixFields": "Please fix the highlighted fields",
@@ -273,7 +273,15 @@
     "addressExtras": "Apartment, address addition or region (optional)",
     "continueWithTotal": "Continue to payment · {{total}}",
     "paymentSafety": "Your order is confirmed after successful payment. If payment fails or is cancelled, your basket is kept.",
-    "registerAfterPurchase": "Want an account for future visits? Registration is optional."
+    "registerAfterPurchase": "Want an account for future visits? Registration is optional.",
+    "detailsRestored": "Your checkout details have been restored in this tab.",
+    "clearDetails": "Clear details",
+    "phoneOptional": "Phone (optional)",
+    "phoneRequired": "Phone (required for delivery)",
+    "phoneHelp": "Only for questions about your delivery.",
+    "phoneInvalid": "Enter a valid phone number or leave it blank.",
+    "deliveryEstimate": "DHL · Estimated delivery: 3–5 working days after payment (Germany).",
+    "addressHelp": "Use your browser’s address autofill, choose a saved address, or enter your address manually."
   },
   "paypalReturn": {
     "missingToken": "Missing PayPal confirmation token.",
