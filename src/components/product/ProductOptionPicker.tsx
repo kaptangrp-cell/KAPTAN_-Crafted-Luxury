@@ -3,7 +3,12 @@ import { Price } from "@/components/common/Price";
 import { colorHex } from "@/lib/product-media";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { activeOptions, optionParts, type ProductOption } from "@/lib/product-options";
+import {
+  activeOptions,
+  optionParts,
+  soleOptionForColor,
+  type ProductOption,
+} from "@/lib/product-options";
 
 export function ProductOptionPicker({
   options,
@@ -35,6 +40,7 @@ export function ProductOptionPicker({
     );
   const selected = visible.find((v) => v.id === selectedId);
   const currentColor = selected ? (optionParts(selected).color ?? color) : color;
+  const allSizes = [...new Set(parts.map((p) => p.size).filter((v): v is string => Boolean(v)))];
   const sizes = [
     ...new Set(
       visible
@@ -69,9 +75,7 @@ export function ProductOptionPicker({
                     onClick={() => {
                       setColor(value);
                       onColorChange?.(value);
-                      const match = visible.find(
-                        (v) => optionParts(v).color === value && !optionParts(v).size,
-                      );
+                      const match = soleOptionForColor(visible, value);
                       onChange(match?.id ?? null);
                     }}
                   >
@@ -111,7 +115,11 @@ export function ProductOptionPicker({
               <legend className="mb-2 text-xs uppercase tracking-wider text-gold/70">
                 {t("options.size")}
               </legend>
-              {colors.length > 0 && !currentColor ? (
+              {allSizes.length === 1 || sizes.length === 1 ? (
+                <p className="text-sm text-white/80">
+                  <CatalogText text={sizes[0] ?? allSizes[0]} />
+                </p>
+              ) : colors.length > 0 && !currentColor ? (
                 <p className="text-sm text-white/60">{t("options.chooseColor")}</p>
               ) : (
                 <div className="flex flex-wrap gap-2">

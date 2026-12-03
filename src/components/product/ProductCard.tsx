@@ -218,23 +218,29 @@ export function ProductCard({ product }: ProductCardProps) {
         {product.stock_quantity > (product.low_stock_threshold ?? 5) && (
           <p className="mt-2 text-xs text-green-400">{t("pdp.inStock")}</p>
         )}
-        {!!product.product_variants?.length && (
-          <label className="mt-3 text-xs text-white/70">
-            {t("options.choose")}
-            <select
-              aria-label={`${t("options.choose")}: ${translateCatalogText(product.name, i18n.language)}`}
-              value={quickOption?.id ?? ""}
-              onChange={(e) => setOptionId(e.target.value)}
-              className="mt-1 min-h-11 w-full rounded-lg border border-gold/30 bg-black px-3 text-sm text-white"
-            >
-              <option value="">{t("options.choose")}</option>
-              {purchasable.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {translateCatalogText(v.variant_value ?? "", i18n.language)}
-                </option>
-              ))}
-            </select>
-          </label>
+        {!!product.product_variants?.length && quickOption && selectedOptions.length === 1 ? (
+          <p className="mt-3 text-xs text-white/70">
+            <CatalogText text={quickOption.variant_value ?? ""} />
+          </p>
+        ) : (
+          !!product.product_variants?.length && (
+            <label className="mt-3 text-xs text-white/70">
+              {t("options.choose")}
+              <select
+                aria-label={`${t("options.choose")}: ${translateCatalogText(product.name, i18n.language)}`}
+                value={quickOption?.id ?? ""}
+                onChange={(e) => setOptionId(e.target.value)}
+                className="mt-1 min-h-11 w-full rounded-lg border border-gold/30 bg-black px-3 text-sm text-white"
+              >
+                <option value="">{t("options.choose")}</option>
+                {purchasable.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {translateCatalogText(v.variant_value ?? "", i18n.language)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )
         )}
         <button
           onClick={handleAddToCart}

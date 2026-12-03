@@ -87,3 +87,9 @@ export function optionIdentity(option: Pick<ProductOption, "variant_type" | "var
     parts.size?.trim().toLowerCase() ?? "",
   ]);
 }
+
+/** Select only an unambiguous active variant; never substitute another colour or size. */
+export function soleOptionForColor<T extends ProductOption>(options: T[], color: string) {
+  const matches = activeOptions(options).filter((option) => optionParts(option).color === color);
+  return matches.length === 1 && matches[0].stock_quantity !== 0 ? matches[0] : null;
+}

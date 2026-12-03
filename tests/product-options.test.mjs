@@ -71,3 +71,52 @@ test("multiple selections generate every combination without duplicates", async 
     false,
   );
 });
+
+test("backpack colour selects its sole size without an extra size click", async () => {
+  const { soleOptionForColor } = await import("../src/lib/product-options.ts");
+  const options = [
+    {
+      id: "plum",
+      variant_type: "Color / Size",
+      variant_value: "Plum / One size",
+      stock_quantity: 3,
+    },
+    {
+      id: "black",
+      variant_type: "Color / Size",
+      variant_value: "Black / One size",
+      stock_quantity: 2,
+    },
+    {
+      id: "old",
+      variant_type: "Color / Size",
+      variant_value: "Black / Large",
+      is_available: false,
+    },
+  ];
+  assert.equal(soleOptionForColor(options, "Black")?.id, "black");
+  assert.equal(soleOptionForColor(options, "Plum")?.id, "plum");
+  assert.equal(soleOptionForColor(options, "Blue"), null);
+  assert.equal(
+    soleOptionForColor(
+      options.map((v) => ({ ...v, stock_quantity: 0 })),
+      "Black",
+    ),
+    null,
+  );
+  assert.equal(
+    soleOptionForColor(
+      [
+        ...options,
+        {
+          id: "large",
+          variant_type: "Color / Size",
+          variant_value: "Black / Large",
+          stock_quantity: 4,
+        },
+      ],
+      "Black",
+    ),
+    null,
+  );
+});
