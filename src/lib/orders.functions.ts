@@ -21,6 +21,30 @@ const CartItemSchema = z.object({
   quantity: z.number().int().min(1).max(50),
 });
 
+export const getCheckoutQuote = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({ items: z.array(CartItemSchema).min(1).max(50) }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { calculateCheckoutQuote } = await import("./checkout-quote");
+    const productIds = [...new Set(data.items.map((item) => item.productId))];
+    const variantIds = data.items.flatMap((item) => (item.variantId ? [item.variantId] : []));
+    const products = await supabaseAdmin
+      .from("products")
+      .select("id,name,price,is_available")
+      .in("id", productIds);
+    if (products.error) throw Error("Unable to refresh basket prices. Please retry.");
+    const variants = variantIds.length
+      ? await supabaseAdmin
+          .from("product_variants")
+          .select("id,product_id,price_modifier,is_available")
+          .in("id", variantIds)
+      : { data: [], error: null };
+    if (variants.error) throw Error("Unable to refresh product options. Please retry.");
+    return calculateCheckoutQuote(data.items, products.data ?? [], variants.data ?? []);
+  });
+
 const CreateOrderSchema = z.object({
   requestKey: z.string().uuid(),
   expectedTotal: z.number().finite().min(0),
@@ -28,7 +52,7 @@ const CreateOrderSchema = z.object({
   customer_email: z.string().email(),
   customer_phone: CheckoutPhoneSchema,
   shipping_address: AddressSchema,
-  billing: BillingInputSchema,
+  billing: BillingInputSchema.default({}),
   items: z.array(CartItemSchema).min(1).max(50),
   payment_method: z.enum(["card", "paypal"]),
   notes: z.string().max(1000).optional().nullable(),

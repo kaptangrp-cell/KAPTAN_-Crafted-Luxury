@@ -125,14 +125,7 @@ export function BillingFields({
           )}
         </div>
       </details>
-      <label className="flex items-start gap-2 text-sm text-white/80">
-        <input
-          type="checkbox"
-          checked={value.emailConsent}
-          onChange={(e) => set("emailConsent", e.target.checked)}
-        />
-        {t("billing.consent")}
-      </label>
+      <p className="text-sm text-white/70">{t("billing.automaticEmail")}</p>
       {error && (
         <p role="alert" className="text-sm text-red-300">
           {error}

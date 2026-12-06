@@ -15,7 +15,7 @@ import { ShieldCheck, Lock, Truck, Minus, Plus, X, Pencil } from "lucide-react";
 import { useCartStore } from "@/stores/cartStore";
 import { useAuthStore } from "@/stores/authStore";
 import { PageLayout } from "@/components/layout/PageLayout";
-import { createOrder } from "@/lib/orders.functions";
+import { createOrder, getCheckoutQuote } from "@/lib/orders.functions";
 import {
   createStripeCheckoutSession,
   createPaypalCheckoutOrder,
@@ -71,6 +71,7 @@ function ExpressCheckout({
   const containerRef = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState(false);
   const createOrderFn = useServerFn(createOrder);
+  const quoteFn = useServerFn(getCheckoutQuote);
   const createIntentFn = useServerFn(createStripePaymentIntentForOrder);
   const confirmPaymentFn = useServerFn(confirmStripeOrderPayment);
   const cancelFn = useServerFn(cancelCheckout);
@@ -121,6 +122,13 @@ function ExpressCheckout({
 
       paymentRequest.on("paymentmethod", async (ev) => {
         try {
+          const quote = await quoteFn({ data: { items } });
+          useCartStore.getState().refreshPrices(quote.lines);
+          if (Math.round(quote.total * 100) !== Math.round(amount * 100)) {
+            ev.complete("fail");
+            toast.info(t("checkout.basketRefreshed"));
+            return;
+          }
           const shippingAddr = ev.shippingAddress;
 
           const payload = {
@@ -177,7 +185,12 @@ function ExpressCheckout({
           onOrderPlaced(orderId);
         } catch (err) {
           ev.complete("fail");
-          toast.error(err instanceof Error ? err.message : t("checkout.paymentFailedToast"));
+          if (err instanceof Error && err.message.includes("Prices changed")) {
+            const latest = await quoteFn({ data: { items } }).catch(() => null);
+            if (latest) useCartStore.getState().refreshPrices(latest.lines);
+            forgetAttempt();
+            toast.info(t("checkout.basketRefreshed"));
+          } else toast.error(err instanceof Error ? err.message : t("checkout.paymentFailedToast"));
         }
       });
     })().catch(() => {
@@ -227,7 +240,7 @@ function CheckoutPage() {
   const cartHydrated = useCartHydrated();
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { items, subtotal, removeItem, updateQuantity } = useCartStore();
+  const { items, subtotal, removeItem, updateQuantity, refreshPrices } = useCartStore();
   const { user, profile, isLoading: authLoading } = useAuthStore();
   const availabilityFn = useServerFn(getPaymentAvailability);
   const cancelFn = useServerFn(cancelCheckout);
@@ -251,6 +264,7 @@ function CheckoutPage() {
   const cardEnabled = STRIPE_ENABLED && Boolean(availability?.card);
   const paypalEnabled = PAYPAL_ENABLED && Boolean(availability?.paypal);
   const createOrderFn = useServerFn(createOrder);
+  const quoteFn = useServerFn(getCheckoutQuote);
   const createStripeSessionFn = useServerFn(createStripeCheckoutSession);
   const createPaypalOrderFn = useServerFn(createPaypalCheckoutOrder);
   const getAddressesFn = useServerFn(getMyAddresses);
@@ -259,6 +273,23 @@ function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const submitLock = useRef(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const quoteItems = items.map(({ productId, variantId, quantity }) => ({
+    productId,
+    variantId,
+    quantity,
+  }));
+  const priceQuote = useQuery({
+    queryKey: ["checkout-quote", JSON.stringify(quoteItems)],
+    queryFn: () => quoteFn({ data: { items: quoteItems } }),
+    enabled: cartHydrated && items.length > 0,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    retry: 1,
+  });
+  useEffect(() => {
+    if (priceQuote.data) refreshPrices(priceQuote.data.lines);
+  }, [priceQuote.data, refreshPrices]);
 
   const total = subtotal();
   const shipping = total > 50 ? 0 : SHIPPING_GROSS;
@@ -459,6 +490,12 @@ function CheckoutPage() {
     setSubmitting(true);
 
     try {
+      const quote = await quoteFn({ data: { items: quoteItems } });
+      refreshPrices(quote.lines);
+      if (Math.round(quote.total * 100) !== Math.round(grandTotal * 100)) {
+        toast.info(t("checkout.basketRefreshed"));
+        return;
+      }
       const payload = {
         billing,
         expectedTotal: grandTotal,
@@ -528,7 +565,12 @@ function CheckoutPage() {
     } catch (err) {
       if (err instanceof Error && err.message === "Checkout expired. Start a new checkout.")
         forgetAttempt();
-      toast.error(err instanceof Error ? err.message : t("checkout.orderFailedToast"));
+      if (err instanceof Error && err.message.includes("Prices changed")) {
+        const latest = await quoteFn({ data: { items: quoteItems } }).catch(() => null);
+        if (latest) refreshPrices(latest.lines);
+        forgetAttempt();
+        toast.info(t("checkout.basketRefreshed"));
+      } else toast.error(err instanceof Error ? err.message : t("checkout.orderFailedToast"));
     } finally {
       submitLock.current = false;
       setSubmitting(false);
@@ -614,10 +656,19 @@ function CheckoutPage() {
                 )}
           </p>
         )}
+        {priceQuote.error && (
+          <p role="alert" className="mt-4 text-red-300">
+            {priceQuote.error.message}{" "}
+            <button type="button" className="underline" onClick={() => priceQuote.refetch()}>
+              {t("common.retry", { defaultValue: "Retry" })}
+            </button>
+          </p>
+        )}
         <div className="mt-6">
           <ExpressCheckout
             billing={billing}
             enabled={
+              priceQuote.isSuccess &&
               BillingInputSchema.safeParse(billing).success &&
               cardEnabled &&
               (!cancelOrderId || cancellation.isSuccess)

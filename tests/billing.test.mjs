@@ -7,7 +7,7 @@ import { BillingInputSchema, billingSnapshot, emptyBilling } from "../src/lib/bi
 const contact = { name: "Customer", email: "customer@example.test" };
 const address = { line1: "Teststrasse 1", city: "Berlin", postal_code: "10115", country: "DE" };
 test("billing differentiates buyer types and never uses a company name for a private buyer", () => {
-  assert.equal(BillingInputSchema.safeParse(emptyBilling).success, false);
+  assert.equal(BillingInputSchema.safeParse(emptyBilling).success, true);
   assert.equal(
     BillingInputSchema.safeParse({ ...emptyBilling, emailConsent: true, customerType: "business" })
       .success,
@@ -27,6 +27,9 @@ test("billing differentiates buyer types and never uses a company name for a pri
     contact,
     address,
   );
+  assert.equal(BillingInputSchema.parse({}).customerType, "private");
+  assert.equal(BillingInputSchema.parse({ customerType: "" }).customerType, "private");
+  assert.equal(billingSnapshot(emptyBilling, contact, address).emailConsent, false);
   assert.equal(b.legalName, contact.name);
   assert.equal(b.vatId, null);
   assert.throws(
@@ -75,13 +78,14 @@ test("billing survives payment promotion, retries, and cannot overwrite a paid-o
         "utf8",
       ),
     );
+    await db.exec(await readFile(new URL("../supabase/migrations/20261206100000_checkout_invoice_delivery.sql", import.meta.url), "utf8"));
     const product = randomUUID(),
       key = randomUUID();
     await db.query("INSERT INTO products(id,name,price,stock_quantity) VALUES($1,'Wallet',15,3)", [
       product,
     ]);
     const billing = billingSnapshot(
-      { ...emptyBilling, emailConsent: true, customerType: "business", legalName: "Buyer GmbH" },
+      { ...emptyBilling, customerType: "business", legalName: "Buyer GmbH" },
       contact,
       address,
     );
@@ -109,7 +113,8 @@ test("billing survives payment promotion, retries, and cannot overwrite a paid-o
       await db.query("SELECT order_data FROM checkout_drafts WHERE id=$1", [first.orderId])
     ).rows[0].order_data.billing_data;
     assert.equal(before.legalName, "Buyer GmbH");
-    assert.ok(before.consentRecordedAt);
+    assert.ok(before.deliveryNoticeRecordedAt);
+    assert.equal(before.consentRecordedAt, undefined);
     assert.deepEqual(await create(), first);
     const retry = (
       await db.query("SELECT order_data FROM checkout_drafts WHERE id=$1", [first.orderId])

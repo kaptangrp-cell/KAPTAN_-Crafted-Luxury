@@ -2,7 +2,10 @@ import { z } from "zod";
 
 export const BillingInputSchema = z
   .object({
-    customerType: z.enum(["private", "business", "public_authority"]),
+    customerType: z.preprocess(
+      (value) => (value === "" || value == null ? "private" : value),
+      z.enum(["private", "business", "public_authority"]),
+    ),
     legalName: z.string().trim().max(160).default(""),
     vatId: z.string().trim().max(40).default(""),
     buyerReference: z.string().trim().max(100).default(""),
@@ -32,11 +35,6 @@ export const BillingInputSchema = z
     if (!data.sameAsShipping)
       for (const key of ["line1", "city", "postalCode"] as const)
         if (!data[key]) issue(key, "Complete the billing address.");
-    if (!data.emailConsent)
-      issue(
-        "emailConsent",
-        "Please consent to electronic invoice delivery or contact us for an alternative.",
-      );
   });
 export type BillingInput = z.infer<typeof BillingInputSchema>;
 export const emptyBilling: BillingInput = {
@@ -87,6 +85,7 @@ export function billingSnapshot(
       postalCode: parsed.sameAsShipping ? shipping.postal_code : parsed.postalCode,
       country: "DE",
     },
-    emailConsent: true,
+    emailConsent: parsed.emailConsent,
+    deliveryNotice: "email-on-order-v1",
   };
 }

@@ -59,3 +59,12 @@ test("failed/abandoned checkout preserves persisted cart; only confirmed purchas
   await finishAttempt("paid-attempt");
   assert.equal(useCartStore.getState().items[0].quantity, 1);
 });
+
+test('price refresh preserves cart quantities and selection without removing products', () => {
+ useCartStore.getState().clearCart();
+ useCartStore.getState().addItem({id:'bag',name:'Bag',price:119.99}, {id:'black',price_modifier:0,variant_type:'Color',variant_value:'Black'}, 2, 'image');
+ useCartStore.getState().refreshPrices([{productId:'bag',variantId:'black',price:99.99}]);
+ const item=useCartStore.getState().items[0];
+ assert.equal(item.quantity,2); assert.equal(item.variantId,'black'); assert.equal(item.price,99.99);
+ assert.equal(useCartStore.getState().subtotal(),199.98);
+});

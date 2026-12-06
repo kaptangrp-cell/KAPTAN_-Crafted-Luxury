@@ -209,6 +209,7 @@
     "loadingSaved": "Ihr gespeicherter Warenkorb wird geladen…"
   },
   "checkout": {
+    "basketRefreshed": "Ihr Warenkorb wurde auf die aktuellen Preise aktualisiert. Prüfen Sie den Gesamtbetrag und fahren Sie mit der Zahlung fort.",
     "title": "Kasse",
     "emptyTitle": "Dein Warenkorb ist leer",
     "emptyCartError": "Dein Warenkorb ist leer",
@@ -1013,8 +1014,9 @@
     "postalCode": "Postleitzahl der Rechnungsadresse",
     "city": "Ort der Rechnungsadresse",
     "germany": "Rechnungsland: Deutschland",
+    "automaticEmail": "Ihre Rechnung wird nach der Zahlung automatisch per E-Mail versendet. Eine zusätzliche Auswahl ist nicht erforderlich.",
     "consent": "Ich stimme dem elektronischen Rechnungsversand an die für diese Bestellung angegebene E-Mail-Adresse zu. Für einen anderen Versandweg kontaktieren Sie uns bitte vor der Bestellung.",
-    "invalid": "Bitte vervollständigen Sie die Rechnungsangaben und stimmen Sie dem elektronischen Versand zu."
+    "invalid": "Bitte vervollständigen Sie die markierten Rechnungsangaben."
   },
   "invoices": {
     "title": "Rechnungen",

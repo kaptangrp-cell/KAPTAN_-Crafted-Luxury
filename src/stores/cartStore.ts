@@ -24,6 +24,7 @@ interface CartState {
   removeItem: (cartItemId: string) => void;
   updateQuantity: (cartItemId: string, quantity: number) => void;
   clearCart: () => void;
+  refreshPrices: (lines: { productId: string; variantId: string | null; price: number }[]) => void;
   totalItems: () => number;
   subtotal: () => number;
 }
@@ -45,7 +46,14 @@ export const useCartStore = create<CartState>()(
         if (existing) {
           set({
             items: get().items.map((i) =>
-              i.id === id ? { ...i, imageUrl, quantity: Math.min(50, i.quantity + quantity) } : i,
+              i.id === id
+                ? {
+                    ...i,
+                    price: unitPrice,
+                    imageUrl,
+                    quantity: Math.min(50, i.quantity + quantity),
+                  }
+                : i,
             ),
           });
         } else {
@@ -80,6 +88,15 @@ export const useCartStore = create<CartState>()(
           });
         }
       },
+      refreshPrices: (lines) =>
+        set({
+          items: get().items.map((item) => {
+            const line = lines.find(
+              (line) => line.productId === item.productId && line.variantId === item.variantId,
+            );
+            return line ? { ...item, price: line.price } : item;
+          }),
+        }),
       clearCart: () => set({ items: [] }),
       totalItems: () => get().items.reduce((sum, i) => sum + i.quantity, 0),
       subtotal: () =>

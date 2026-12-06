@@ -209,6 +209,7 @@
     "loadingSaved": "Loading your saved cart…"
   },
   "checkout": {
+    "basketRefreshed": "Your basket has been updated to the current prices. Review the total and continue to payment.",
     "title": "Checkout",
     "emptyTitle": "Your cart is empty",
     "emptyCartError": "Your cart is empty",
@@ -1013,8 +1014,9 @@
     "postalCode": "Billing postal code",
     "city": "Billing city",
     "germany": "Billing country: Germany",
+    "automaticEmail": "Your invoice is emailed automatically after payment. No extra selection is needed.",
     "consent": "I agree to receive invoices electronically at the email address entered for this order. Contact us before ordering if you need another delivery method.",
-    "invalid": "Please complete the required billing fields and confirm electronic delivery."
+    "invalid": "Please complete the highlighted billing details."
   },
   "invoices": {
     "title": "Invoices",
