@@ -5,7 +5,13 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuthStore } from "@/stores/authStore";
 import i18n from "@/lib/i18n";
-import { IDLE_TIMEOUT_MS, idleKey, readActivity, sessionExpired } from "@/lib/session-idle";
+import {
+  IDLE_TIMEOUT_MS,
+  idleKey,
+  readActivity,
+  sessionExpired,
+  checkoutSessionProtected,
+} from "@/lib/session-idle";
 
 export function useIdleSignOut() {
   const user = useAuthStore((state) => state.user);
@@ -43,6 +49,10 @@ export function useIdleSignOut() {
     const check = () => {
       if (ended) return;
       last = Math.max(last, readActivity(key));
+      if (checkoutSessionProtected(window.location?.pathname ?? "")) {
+        last = Date.now();
+        save();
+      }
       if (sessionExpired(last)) {
         expire();
         return;
@@ -54,6 +64,10 @@ export function useIdleSignOut() {
       if (!event.isTrusted || ended) return;
       // An interaction after a sleeping tab's deadline must not revive the session.
       last = Math.max(last, readActivity(key));
+      if (checkoutSessionProtected(window.location?.pathname ?? "")) {
+        last = Date.now();
+        save();
+      }
       if (sessionExpired(last)) {
         expire();
         return;

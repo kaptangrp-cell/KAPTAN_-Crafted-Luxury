@@ -4,7 +4,7 @@ import fs from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
 
-function setup(seedAge = 0) {
+function setup(seedAge = 0, pathname = "/products") {
   let now = 1_000_000;
   let nextTimer = 0;
   let cleanup;
@@ -24,6 +24,7 @@ function setup(seedAge = 0) {
   const useAuthStore = Object.assign((selector) => selector(store), { getState: () => store });
   const target = {
     hidden: false,
+    location: { pathname },
     addEventListener(name, fn) {
       listeners.set(name, fn);
     },
@@ -167,4 +168,15 @@ test("reload does not renew an expired deadline and cleanup cancels timers", () 
   app.cleanup();
   app.advance(60_000);
   assert.equal(app.calls.signOut, 0);
+});
+
+test("checkout and receipt keep sign-in beyond the idle timeout", () => {
+  for (const path of ["/checkout", "/checkout/complete", "/checkout/paypal-return"]) {
+    const env = setup(120_000, path);
+    env.advance(300_000);
+    env.event("focus");
+    assert.equal(env.calls.signOut, 0);
+    assert.ok(env.store.user);
+    env.cleanup();
+  }
 });

@@ -11,3 +11,9 @@ export function readActivity(key: string): number {
     return 0;
   }
 }
+
+// Payment providers may keep customers away for several minutes. Receipts stay
+// visible until the customer deliberately navigates away.
+export function checkoutSessionProtected(pathname: string) {
+  return pathname === "/checkout" || pathname.startsWith("/checkout/");
+}

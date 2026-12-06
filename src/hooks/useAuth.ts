@@ -1,5 +1,10 @@
 import { clearCheckoutDraft } from "@/lib/checkout-draft";
-import { idleKey, readActivity, sessionExpired } from "@/lib/session-idle";
+import {
+  idleKey,
+  readActivity,
+  sessionExpired,
+  checkoutSessionProtected,
+} from "@/lib/session-idle";
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { User } from "@supabase/supabase-js";
@@ -17,7 +22,11 @@ export function useAuth() {
 
     function applySession(user: User | null) {
       if (!mounted) return;
-      if (user && sessionExpired(readActivity(idleKey(user)))) {
+      if (
+        user &&
+        !checkoutSessionProtected(window.location.pathname) &&
+        sessionExpired(readActivity(idleKey(user)))
+      ) {
         // Reject expired persisted sessions on reload, reconnect and token refresh.
         user = null;
         setTimeout(() => {
@@ -66,7 +75,8 @@ export function useAuth() {
         event === "TOKEN_REFRESHED" &&
         session &&
         session.user.id === useAuthStore.getState().user?.id &&
-        !sessionExpired(readActivity(idleKey(session.user)))
+        (checkoutSessionProtected(window.location.pathname) ||
+          !sessionExpired(readActivity(idleKey(session.user))))
       ) {
         useAuthStore.getState().setUser(session.user);
         return;

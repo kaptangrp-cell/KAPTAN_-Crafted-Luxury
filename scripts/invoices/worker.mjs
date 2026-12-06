@@ -172,9 +172,14 @@ for (const candidate of candidates) {
       {
         from: process.env.FROM_EMAIL,
         to: i.buyer.email,
+        bcc:
+          i.buyer.email.toLowerCase() === "kaptangrp@gmail.com" ? undefined : "kaptangrp@gmail.com",
         replyTo: i.seller.email,
-        subject: `KAPTAN Rechnung ${i.number}`,
-        html: `<div style="font-family:Arial,sans-serif;max-width:640px;border-top:6px solid #c9a227;padding:28px"><h1 style="color:#9c7d20">KAPTAN</h1><p>Guten Tag ${xmlEscape(i.buyer.legalName)},</p><p>anbei erhalten Sie Ihre Rechnung <strong>${xmlEscape(i.number)}</strong> zu Bestellung ${xmlEscape(i.orderNumber)} als PDF und XRechnung.</p>${i.buyer.deliveryChannel === "portal" ? "<p>Dies ist Ihre E-Mail-Kopie. Die gesonderte Portal-Einreichung wird durch unser Team bearbeitet.</p>" : ""}<p>Vielen Dank!<br>${xmlEscape(i.seller.name)}</p></div>`,
+        subject:
+          i.kind === "credit"
+            ? `KAPTAN Gutschrift / Credit note ${i.number}`
+            : `KAPTAN Bestellbestätigung / Order confirmation ${i.orderNumber} · ${i.number}`,
+        html: `<div style="font-family:Arial,sans-serif;max-width:640px;border-top:6px solid #c9a227;padding:28px"><h1 style="color:#9c7d20">KAPTAN</h1><p>Guten Tag ${xmlEscape(i.buyer.legalName)},</p><p>anbei erhalten Sie Ihre Rechnung <strong>${xmlEscape(i.number)}</strong> zu Bestellung ${xmlEscape(i.orderNumber)} als PDF und XRechnung.</p>${i.buyer.deliveryChannel === "portal" ? "<p>Dies ist Ihre E-Mail-Kopie. Die gesonderte Portal-Einreichung wird durch unser Team bearbeitet.</p>" : ""}<p>Your KAPTAN order reference: <strong>${xmlEscape(i.orderNumber)}</strong>. Your invoice is attached. For questions, reply to this email.</p><p>Vielen Dank! / Thank you!<br>${xmlEscape(i.seller.name)}</p></div>`,
         attachments: [
           {
             filename: i.number + ".xml",
