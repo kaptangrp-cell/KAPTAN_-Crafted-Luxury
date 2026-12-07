@@ -137,11 +137,11 @@ export function StoreAssistant() {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <button
-          className={`fixed right-5 z-40 flex min-h-12 items-center gap-2 rounded-full border border-gold/30 bg-gold px-4 text-sm font-semibold text-black shadow-lg transition-transform motion-safe:hover:-translate-y-1 ${slug ? "bottom-36" : "bottom-5"}`}
+          className={`fixed right-3 sm:right-5 z-40 flex h-12 w-12 sm:w-auto justify-center items-center gap-2 rounded-full border border-gold/30 bg-gold px-4 text-sm font-semibold text-black shadow-lg transition-transform motion-safe:hover:-translate-y-1 ${slug ? "bottom-36" : "bottom-5"}`}
           aria-label={t("assistant.title")}
         >
           <MessageCircle size={21} />
-          <span>{t("assistant.title")}</span>
+          <span className="hidden sm:inline">{t("assistant.title")}</span>
         </button>
       </SheetTrigger>
       <SheetContent className="flex h-[100dvh] w-full flex-col gap-0 border-gold/20 bg-[#0D0D0D] p-0 text-white sm:max-w-md">

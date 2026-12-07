@@ -535,3 +535,26 @@
     transform: translateY(0);
   }
 }
+
+/* Prevent mobile focus zoom and keep long translated labels inside their column. */
+.storefront :where(input, select, textarea) {
+  max-width: 100%;
+}
+.storefront :where(h1, h2, h3, p) {
+  overflow-wrap: break-word;
+}
+.storefront :where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-gold, #c9a227);
+  outline-offset: 3px;
+}
+@media (max-width: 767px) {
+  .storefront :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+    font-size: 16px;
+  }
+  .storefront main {
+    scroll-margin-top: 7rem;
+  }
+  .storefront [id] {
+    scroll-margin-top: 8rem;
+  }
+}

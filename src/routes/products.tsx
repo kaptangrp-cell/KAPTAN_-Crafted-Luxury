@@ -154,8 +154,8 @@ function ProductsPage() {
 
   return (
     <PageLayout>
-      <section className="mx-auto max-w-7xl px-4 py-12 md:px-6">
-        <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <section className="mx-auto max-w-7xl px-4 py-6 sm:py-10 md:px-6">
+        <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
             <h1 className="font-serif text-4xl font-semibold text-white md:text-5xl">
               {t("products.title")}
@@ -210,12 +210,12 @@ function ProductsPage() {
 
         <nav
           aria-label={t("products.filters")}
-          className="mb-5 flex flex-wrap gap-2 rounded-2xl border border-gold/15 bg-[#0D0D0D] p-2"
+          className="mb-4 flex flex-nowrap overflow-x-auto sm:flex-wrap gap-2 rounded-2xl border border-gold/15 bg-[#0D0D0D] p-2"
         >
           <button
             onClick={() => updateFilter({ collection: undefined, category: undefined })}
             aria-pressed={!search.collection && !search.category}
-            className={`min-h-11 rounded-xl px-5 py-2 text-sm ${!search.collection && !search.category ? "bg-gold text-black" : "text-white/75 hover:bg-white/5"}`}
+            className={`min-h-11 shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-sm ${!search.collection && !search.category ? "bg-gold text-black" : "text-white/75 hover:bg-white/5"}`}
           >
             {t("products.allProducts")}
           </button>
@@ -224,7 +224,7 @@ function ProductsPage() {
               key={value}
               onClick={() => updateFilter({ collection: value, category: undefined })}
               aria-pressed={search.collection === value}
-              className={`min-h-11 rounded-xl px-5 py-2 text-sm ${search.collection === value ? "bg-gold text-black" : "text-white/75 hover:bg-white/5"}`}
+              className={`min-h-11 shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-sm ${search.collection === value ? "bg-gold text-black" : "text-white/75 hover:bg-white/5"}`}
             >
               {collectionLabel(value, i18n.language.startsWith("de"))}
             </button>
@@ -235,7 +235,7 @@ function ProductsPage() {
           aria-expanded={filtersOpen}
           aria-controls="product-filters"
           onClick={() => setFiltersOpen(!filtersOpen)}
-          className="mb-5 flex w-full items-center justify-center gap-2 rounded-xl border border-gold/30 bg-gold/5 px-4 py-3 text-sm text-gold md:hidden"
+          className="mb-5 flex w-full items-center justify-center gap-2 rounded-xl border border-gold/30 bg-gold/5 px-4 py-3 text-sm text-gold lg:hidden"
         >
           <SlidersHorizontal size={17} />
           {t("products.filters")}{" "}
@@ -267,10 +267,13 @@ function ProductsPage() {
             </button>
           </div>
         )}
-        <div aria-busy={filtering} className="grid items-start gap-8 md:grid-cols-[240px_1fr]">
+        <div
+          aria-busy={filtering}
+          className="grid items-start gap-8 lg:grid-cols-[240px_minmax(0,1fr)]"
+        >
           <aside
             id="product-filters"
-            className={`${filtersOpen ? "block" : "hidden"} rounded-2xl border border-gold/15 bg-[#0D0D0D] p-5 md:block`}
+            className={`${filtersOpen ? "block" : "hidden"} rounded-2xl border border-gold/15 bg-[#0D0D0D] p-5 lg:block`}
           >
             <div className="mb-5 flex items-center justify-between text-gold">
               <h2 className="flex items-center gap-2 font-serif text-lg">
@@ -359,7 +362,7 @@ function ProductsPage() {
 
             <button
               onClick={() => setFiltersOpen(false)}
-              className="w-full rounded-full bg-gold py-3 text-sm font-semibold text-black md:hidden"
+              className="w-full rounded-full bg-gold py-3 text-sm font-semibold text-black lg:hidden"
             >
               {t("filters.showResults", { count: prodData.total })}
             </button>
@@ -380,12 +383,12 @@ function ProductsPage() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {products.map((p) => (
                 <motion.div
                   key={p.id}
                   layout={!reducedMotion}
-                  initial={reducedMotion ? false : { opacity: 0, y: 8 }}
+                  initial={false}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: reducedMotion ? 0 : 0.22 }}
                 >

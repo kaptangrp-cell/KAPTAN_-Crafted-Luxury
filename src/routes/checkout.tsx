@@ -604,7 +604,7 @@ function CheckoutPage() {
 
   return (
     <PageLayout>
-      <section className="mx-auto max-w-6xl px-4 pt-12 pb-32 md:py-12 md:px-6 [&:has(input:focus)_.mobile-checkout-bar]:hidden [&:has(textarea:focus)_.mobile-checkout-bar]:hidden [&:has(select:focus)_.mobile-checkout-bar]:hidden">
+      <section className="mx-auto max-w-6xl px-4 pt-6 sm:pt-10 pb-32 md:py-12 md:px-6 [&:has(input:focus)_.mobile-checkout-bar]:hidden [&:has(textarea:focus)_.mobile-checkout-bar]:hidden [&:has(select:focus)_.mobile-checkout-bar]:hidden">
         <h1 className="font-serif text-4xl font-semibold text-white">{t("checkout.title")}</h1>
         <p className="mt-3 text-white/70">
           {t(user ? "checkout.quickIntro" : "checkout.guestIntro")}
@@ -692,7 +692,7 @@ function CheckoutPage() {
         <form
           id="quick-checkout-form"
           onSubmit={handleSubmit}
-          className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_360px]"
+          className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px]"
         >
           <fieldset
             disabled={submitting || authLoading || draftOwner !== owner}
@@ -952,7 +952,7 @@ function CheckoutPage() {
             </details>
           </fieldset>
 
-          <aside className="h-fit border border-gold/20 bg-[#1A1A1A] p-6 md:order-none md:sticky md:top-24 md:self-start">
+          <aside className="h-fit border border-gold/20 bg-[#1A1A1A] p-6 lg:order-none lg:sticky lg:top-24 lg:self-start">
             <div className="flex items-center justify-between">
               <h2 className="font-serif text-lg text-white">{t("cart.orderSummary")}</h2>
               <Link

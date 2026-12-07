@@ -168,7 +168,7 @@ export function ProductCard({ product }: ProductCardProps) {
                   setColor(value);
                   setOptionId("");
                 }}
-                className={`h-8 w-8 rounded-full border-2 p-0.5 ${color === value ? "border-gold" : "border-white/30"}`}
+                className={`h-11 w-11 rounded-full border-2 p-1 ${color === value ? "border-gold" : "border-white/30"}`}
               >
                 <span
                   className="block h-full w-full rounded-full"

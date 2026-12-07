@@ -501,11 +501,6 @@ function ProductDetailPage() {
               <CatalogText text={product.short_description} />
             </p>
 
-            <ProductFacts
-              specifications={product.specifications}
-              variants={product.product_variants}
-            />
-
             {reviewSummary.count > 0 && (
               <a href="#reviews" className="mt-3 flex w-fit items-center gap-2 hover:opacity-80">
                 <div className="flex gap-0.5">
@@ -648,6 +643,11 @@ function ProductDetailPage() {
               <Heart size={16} className={wishlisted ? "fill-gold text-gold" : ""} />
               {wishlisted ? t("pdp.savedToWishlist") : t("pdp.saveForLater")}
             </button>
+
+            <ProductFacts
+              specifications={product.specifications}
+              variants={product.product_variants}
+            />
 
             <div className="mt-8 grid grid-cols-3 gap-3 border-y border-gold/10 py-4 text-xs">
               <div className="flex flex-col items-center gap-1 text-center text-white/70">

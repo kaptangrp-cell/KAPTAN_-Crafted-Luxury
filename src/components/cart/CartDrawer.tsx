@@ -20,7 +20,7 @@ export function CartDrawer() {
 
   return (
     <Sheet open={isCartOpen} onOpenChange={closeCart}>
-      <SheetContent className="flex w-full flex-col border-l border-gold/20 bg-[#0D0D0D] sm:max-w-md">
+      <SheetContent className="flex h-[100dvh] w-full flex-col border-l border-gold/20 bg-[#0D0D0D] sm:max-w-md">
         <SheetHeader className="border-b border-gold/10 pb-4">
           <SheetTitle className="font-serif text-lg text-white">
             {t("cart.titleWithCount", { count: items.reduce((s, i) => s + i.quantity, 0) })}
@@ -29,7 +29,7 @@ export function CartDrawer() {
         </SheetHeader>
 
         {items.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+          <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-4 text-center">
             <div className="flex h-16 w-16 items-center justify-center rounded-full border border-gold/20">
               <span className="text-2xl text-gold">🛍</span>
             </div>
@@ -43,7 +43,7 @@ export function CartDrawer() {
           </div>
         ) : (
           <>
-            <div className="flex-1 overflow-y-auto py-4">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-4">
               <div className="space-y-4">
                 {items.map((item) => (
                   <div
@@ -53,9 +53,9 @@ export function CartDrawer() {
                     <img
                       src={item.imageUrl}
                       alt={item.name}
-                      className="h-20 w-20 flex-shrink-0 rounded-sm bg-[#1A1A1A] object-cover"
+                      className="h-16 w-16 sm:h-20 sm:w-20 flex-shrink-0 rounded-sm bg-[#1A1A1A] object-cover"
                     />
-                    <div className="flex flex-1 flex-col justify-between">
+                    <div className="flex min-w-0 flex-1 flex-col justify-between">
                       <div>
                         <p className="font-serif text-sm font-medium text-white">
                           <CatalogText text={item.name} />
@@ -69,12 +69,12 @@ export function CartDrawer() {
                           <Price amount={item.price} />
                         </p>
                       </div>
-                      <div className="mt-2 flex items-center justify-between">
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
                         <div className="flex items-center gap-2 border border-gold/20">
                           <button
                             aria-label={t("cart.decreaseQuantity")}
                             onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                            className="px-2 py-1 text-gold/80 hover:text-gold"
+                            className="flex h-11 w-10 items-center justify-center text-gold/80 hover:text-gold"
                           >
                             <Minus size={14} />
                           </button>
@@ -84,14 +84,14 @@ export function CartDrawer() {
                           <button
                             aria-label={t("cart.increaseQuantity")}
                             onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                            className="px-2 py-1 text-gold/80 hover:text-gold"
+                            className="flex h-11 w-10 items-center justify-center text-gold/80 hover:text-gold"
                           >
                             <Plus size={14} />
                           </button>
                         </div>
                         <button
                           onClick={() => removeItem(item.id)}
-                          className="text-white/40 transition-colors hover:text-red-400"
+                          className="flex h-11 w-11 items-center justify-center text-white/60 transition-colors hover:text-red-400"
                           aria-label={t("cart.removeItem")}
                         >
                           <Trash2 size={16} />
@@ -103,7 +103,7 @@ export function CartDrawer() {
               </div>
             </div>
 
-            <div className="border-t border-gold/10 pt-4">
+            <div className="shrink-0 border-t border-gold/10 pt-4 pb-[env(safe-area-inset-bottom)]">
               <div className="mb-4 flex justify-between font-mono text-white">
                 <span>{t("cart.subtotal")}</span>
                 <span className="text-gold">

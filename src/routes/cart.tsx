@@ -22,7 +22,7 @@ function CartPage() {
 
   return (
     <PageLayout>
-      <section className="mx-auto max-w-6xl px-4 py-12 md:px-6">
+      <section className="mx-auto max-w-6xl px-4 py-6 sm:py-12 md:px-6">
         <h1 className="font-serif text-4xl font-semibold text-white">{t("cart.title")}</h1>
 
         {!cartHydrated ? (
@@ -40,12 +40,19 @@ function CartPage() {
             </Link>
           </div>
         ) : (
-          <div className="mt-8 grid gap-8 md:grid-cols-[1fr_320px]">
+          <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div className="space-y-4">
               {items.map((item) => (
-                <div key={item.id} className="flex gap-4 border border-gold/10 bg-[#1A1A1A] p-4">
-                  <img src={item.imageUrl} alt={item.name} className="h-24 w-24 object-cover" />
-                  <div className="flex flex-1 flex-col justify-between">
+                <div
+                  key={item.id}
+                  className="flex gap-3 rounded-xl border border-gold/10 bg-[#1A1A1A] p-4"
+                >
+                  <img
+                    src={item.imageUrl}
+                    alt={item.name}
+                    className="h-20 w-20 shrink-0 rounded-lg object-contain sm:h-24 sm:w-24"
+                  />
+                  <div className="flex min-w-0 flex-1 flex-col justify-between">
                     <div>
                       <h3 className="font-serif text-white">
                         <CatalogText text={item.name} />
@@ -59,12 +66,12 @@ function CartPage() {
                         <Price amount={item.price} />
                       </p>
                     </div>
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center border border-gold/30">
                         <button
                           aria-label={t("cart.decreaseQuantity")}
                           onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                          className="px-2 py-1 text-gold"
+                          className="flex h-11 w-11 items-center justify-center text-gold"
                         >
                           <Minus size={14} />
                         </button>
@@ -72,7 +79,7 @@ function CartPage() {
                         <button
                           aria-label={t("cart.increaseQuantity")}
                           onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                          className="px-2 py-1 text-gold"
+                          className="flex h-11 w-11 items-center justify-center text-gold"
                         >
                           <Plus size={14} />
                         </button>
@@ -80,7 +87,7 @@ function CartPage() {
                       <button
                         aria-label={t("cart.removeItem")}
                         onClick={() => removeItem(item.id)}
-                        className="text-white/40 hover:text-red-400"
+                        className="flex h-11 w-11 items-center justify-center text-white/60 hover:text-red-400"
                       >
                         <Trash2 size={18} />
                       </button>

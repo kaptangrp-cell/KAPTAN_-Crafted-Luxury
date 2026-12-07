@@ -288,7 +288,7 @@ export function Header() {
 
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="p-1 text-gold xl:hidden"
+            className="flex h-11 w-11 items-center justify-center text-gold xl:hidden"
             aria-label={t("nav.menu")}
             aria-expanded={mobileOpen}
             aria-controls="mobile-navigation"
@@ -327,7 +327,7 @@ export function Header() {
         </form>
       )}
       {mobileOpen && (
-        <div className="border-t border-gold/20 bg-black px-4 pb-6 pt-4 xl:hidden">
+        <div className="max-h-[calc(100dvh-7rem)] overflow-y-auto overscroll-contain border-t border-gold/20 bg-black px-4 pb-6 pt-4 xl:hidden">
           <button
             onClick={() => {
               setSearchOpen(true);
@@ -350,7 +350,7 @@ export function Header() {
                 key={item.to}
                 to={item.to}
                 onClick={() => setMobileOpen(false)}
-                className="text-sm font-medium tracking-wider text-gold/80 transition-colors hover:text-gold"
+                className="flex min-h-11 items-center text-sm font-medium tracking-wider text-gold/80 transition-colors hover:text-gold"
               >
                 {item.label}
               </Link>
