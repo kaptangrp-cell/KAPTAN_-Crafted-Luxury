@@ -17,7 +17,6 @@ import { useEffect, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import i18n from "@/lib/i18n";
 import { usePreferencesStore } from "@/stores/preferencesStore";
-import { StoreAssistant } from "@/components/assistant/StoreAssistant";
 
 import appCss from "../styles.css?url";
 
@@ -195,7 +194,6 @@ function RootComponent() {
       />
 
       <StockUpdates />
-      <StoreAssistant />
     </QueryClientProvider>
   );
 }
