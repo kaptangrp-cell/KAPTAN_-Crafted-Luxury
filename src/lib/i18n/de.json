@@ -282,7 +282,15 @@
     "phoneHelp": "Nur für Rückfragen zu deiner Lieferung.",
     "phoneInvalid": "Gib eine gültige Telefonnummer ein oder lasse das Feld leer.",
     "deliveryEstimate": "DHL · Voraussichtliche Lieferung: 3–5 Arbeitstage nach Zahlungseingang (Deutschland).",
-    "addressHelp": "Nutze die Adress-Autovervollständigung deines Browsers, wähle eine gespeicherte Adresse oder gib deine Adresse selbst ein."
+    "addressHelp": "Nutze die Adress-Autovervollständigung deines Browsers, wähle eine gespeicherte Adresse oder gib deine Adresse selbst ein.",
+    "fulfillmentTitle": "Versand oder Abholung",
+    "deliveryOption": "DHL-Versand",
+    "pickupOption": "Abholung — kostenlos",
+    "pickupLabel": "Abholung",
+    "pickupHelp": "Bahnhofstraße 36, 35037 Marburg · Montag–Freitag, 09:00–17:00 Uhr. Bitte warten Sie auf unsere Bestätigung, dass Ihre Bestellung abholbereit ist.",
+    "pickupBillingAddress": "Rechnungsadresse",
+    "pickupBillingHelp": "Ihre Adresse wird für die Rechnung benötigt. Diese Bestellung wird nicht versendet.",
+    "pickupConfirmed": "Zahlung erhalten. Abholung: Bahnhofstraße 36, 35037 Marburg, Montag–Freitag, 09:00–17:00 Uhr. Bitte warten Sie auf unsere Abholbestätigung."
   },
   "paypalReturn": {
     "missingToken": "PayPal-Bestätigungstoken fehlt.",

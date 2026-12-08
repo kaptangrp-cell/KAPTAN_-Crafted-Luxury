@@ -168,6 +168,13 @@ for (const candidate of candidates) {
         .single(),
     );
     const i = invoice.model;
+    const fulfillmentOrder = check(
+      await db.from("orders").select("shipping_address").eq("id", i.orderId).single(),
+    );
+    const pickupNotice =
+      i.kind !== "credit" && fulfillmentOrder.shipping_address?.fulfillment === "pickup"
+        ? "<p><strong>Abholung / Store pickup — kostenlos / free</strong><br>Bahnhofstraße 36, 35037 Marburg · Mo–Fr / Mon–Fri 09:00–17:00<br>Wir kontaktieren Sie zur Abholung, sobald Ihre Bestellung bereit ist. / We will contact you to arrange collection when your order is ready.</p>"
+        : "";
     const { data, error } = await new Resend(process.env.RESEND_API_KEY).emails.send(
       {
         from: process.env.FROM_EMAIL,
@@ -179,7 +186,7 @@ for (const candidate of candidates) {
           i.kind === "credit"
             ? `KAPTAN Gutschrift / Credit note ${i.number}`
             : `KAPTAN Bestellbestätigung / Order confirmation ${i.orderNumber} · ${i.number}`,
-        html: `<div style="font-family:Arial,sans-serif;max-width:640px;border-top:6px solid #c9a227;padding:28px"><h1 style="color:#9c7d20">KAPTAN</h1><p>Guten Tag ${xmlEscape(i.buyer.legalName)},</p><p>anbei erhalten Sie Ihre Rechnung <strong>${xmlEscape(i.number)}</strong> zu Bestellung ${xmlEscape(i.orderNumber)} als PDF und XRechnung.</p>${i.buyer.deliveryChannel === "portal" ? "<p>Dies ist Ihre E-Mail-Kopie. Die gesonderte Portal-Einreichung wird durch unser Team bearbeitet.</p>" : ""}<p>Your KAPTAN order reference: <strong>${xmlEscape(i.orderNumber)}</strong>. Your invoice is attached. For questions, reply to this email.</p><p>Vielen Dank! / Thank you!<br>${xmlEscape(i.seller.name)}</p></div>`,
+        html: `<div style="font-family:Arial,sans-serif;max-width:640px;border-top:6px solid #c9a227;padding:28px"><h1 style="color:#9c7d20">KAPTAN</h1><p>Guten Tag ${xmlEscape(i.buyer.legalName)},</p><p>anbei erhalten Sie Ihre Rechnung <strong>${xmlEscape(i.number)}</strong> zu Bestellung ${xmlEscape(i.orderNumber)} als PDF und XRechnung.</p>${i.buyer.deliveryChannel === "portal" ? "<p>Dies ist Ihre E-Mail-Kopie. Die gesonderte Portal-Einreichung wird durch unser Team bearbeitet.</p>" : ""}<p>Your KAPTAN order reference: <strong>${xmlEscape(i.orderNumber)}</strong>. Your invoice is attached. For questions, reply to this email.</p>${pickupNotice}<p>Vielen Dank! / Thank you!<br>${xmlEscape(i.seller.name)}</p></div>`,
         attachments: [
           {
             filename: i.number + ".xml",

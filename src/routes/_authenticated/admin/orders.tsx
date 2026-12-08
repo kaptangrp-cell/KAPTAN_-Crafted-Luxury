@@ -324,6 +324,12 @@ function AdminOrdersPage() {
               </div>
               <div className="rounded-xl border border-gold/15 p-4">
                 <h3 className="mb-2 text-sm text-gold">{t("orderDetail.shippingTitle")}</h3>
+                {(selected.shipping_address as Record<string, unknown> | null)?.fulfillment ===
+                  "pickup" && (
+                  <p className="mb-3 font-semibold text-gold">
+                    {t("checkout.pickupLabel")} — {t("checkout.pickupHelp")}
+                  </p>
+                )}
                 <p className="whitespace-pre-line text-sm text-white/70">
                   {selected.shipping_address &&
                   typeof selected.shipping_address === "object" &&

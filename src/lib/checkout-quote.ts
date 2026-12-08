@@ -8,6 +8,7 @@ export function calculateCheckoutQuote(
     price_modifier: number | null;
     is_available: boolean | null;
   }[],
+  fulfillment: "delivery" | "pickup" = "delivery",
 ) {
   const lines = items.map((item) => {
     const product = products.find((p) => p.id === item.productId);
@@ -32,7 +33,7 @@ export function calculateCheckoutQuote(
     (sum, line) => sum + Math.round(line.price * 100) * line.quantity,
     0,
   );
-  const shippingCents = subtotalCents > 5000 ? 0 : 599;
+  const shippingCents = fulfillment === "pickup" || subtotalCents > 5000 ? 0 : 599;
   return {
     lines,
     subtotal: subtotalCents / 100,

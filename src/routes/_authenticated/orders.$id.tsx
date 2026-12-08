@@ -44,6 +44,7 @@ function OrderDetailPage() {
     customer_email: string;
     customer_phone: string;
     shipping_address: {
+      fulfillment?: "delivery" | "pickup";
       line1: string;
       line2?: string | null;
       city: string;
@@ -116,8 +117,15 @@ function OrderDetailPage() {
 
           <div className="border border-gold/10 bg-[#1A1A1A] p-4">
             <h3 className="text-xs uppercase tracking-wider text-gold/70">
-              {t("orderDetail.shippingTitle")}
+              {t(
+                order.shipping_address.fulfillment === "pickup"
+                  ? "checkout.pickupLabel"
+                  : "orderDetail.shippingTitle",
+              )}
             </h3>
+            {order.shipping_address.fulfillment === "pickup" && (
+              <p className="mt-2 text-sm text-gold">{t("checkout.pickupHelp")}</p>
+            )}
             <p className="mt-2 text-sm text-white">{order.shipping_address.line1}</p>
             {order.shipping_address.line2 && (
               <p className="text-sm text-white">{order.shipping_address.line2}</p>

@@ -23,7 +23,12 @@ const CartItemSchema = z.object({
 
 export const getCheckoutQuote = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
-    z.object({ items: z.array(CartItemSchema).min(1).max(50) }).parse(input),
+    z
+      .object({
+        items: z.array(CartItemSchema).min(1).max(50),
+        fulfillment: z.enum(["delivery", "pickup"]).default("delivery"),
+      })
+      .parse(input),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -42,10 +47,16 @@ export const getCheckoutQuote = createServerFn({ method: "POST" })
           .in("id", variantIds)
       : { data: [], error: null };
     if (variants.error) throw Error("Unable to refresh product options. Please retry.");
-    return calculateCheckoutQuote(data.items, products.data ?? [], variants.data ?? []);
+    return calculateCheckoutQuote(
+      data.items,
+      products.data ?? [],
+      variants.data ?? [],
+      data.fulfillment,
+    );
   });
 
 const CreateOrderSchema = z.object({
+  fulfillment: z.enum(["delivery", "pickup"]).default("delivery"),
   requestKey: z.string().uuid(),
   expectedTotal: z.number().finite().min(0),
   customer_name: z.string().min(1).max(120),
@@ -61,7 +72,11 @@ const CreateOrderSchema = z.object({
 export const createOrder = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => CreateOrderSchema.parse(input))
   .handler(async ({ data }) => {
-    if (shippingPhoneRequired() && (!data.customer_phone || !data.shipping_address.phone))
+    if (
+      data.fulfillment === "delivery" &&
+      shippingPhoneRequired() &&
+      (!data.customer_phone || !data.shipping_address.phone)
+    )
       throw new Error("A phone number is required for delivery.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { authenticatedUserId, checkoutOwner, checkoutOrigin, digest } =
@@ -90,7 +105,15 @@ export const createOrder = createServerFn({ method: "POST" })
     );
     const userId = await authenticatedUserId();
     const { requestKey, billing: _billing, ...orderPayload } = data;
-    const payload = { ...orderPayload, billing_data: billingData };
+    const payload = {
+      ...orderPayload,
+      shipping_address: { ...data.shipping_address, fulfillment: data.fulfillment },
+      notes:
+        data.fulfillment === "pickup"
+          ? `[ABHOLUNG / PICKUP — DO NOT SHIP] ${data.notes ?? ""}`
+          : data.notes,
+      billing_data: billingData,
+    };
     const { data: result, error } = await supabaseAdmin.rpc("create_checkout_draft", {
       p_request_key: requestKey,
       p_owner_hash: checkoutOwner(true),
@@ -121,6 +144,7 @@ export const getCheckoutReceipt = createServerFn({ method: "POST" })
       orderNumber: order.order_number,
       paymentStatus: order.payment_status,
       total: order.total,
+      fulfillment: order.shipping_address?.fulfillment ?? "delivery",
     };
   });
 

@@ -83,6 +83,9 @@ export async function getCheckout(orderId: string, authorize = true) {
       total: z.coerce.number(),
       subtotal: z.coerce.number(),
       shipping_cost: z.coerce.number().nullable(),
+      shipping_address: z
+        .object({ fulfillment: z.enum(["delivery", "pickup"]).optional() })
+        .nullish(),
       order_items: z.array(
         z.object({
           product_name: z.string(),

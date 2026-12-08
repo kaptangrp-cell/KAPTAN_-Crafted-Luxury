@@ -246,6 +246,7 @@ export const refreshCheckoutPayment = createServerFn({ method: "POST" })
       orderNumber: order.order_number,
       paymentStatus: current.order.payment_status,
       total: order.total,
+      fulfillment: order.shipping_address?.fulfillment ?? "delivery",
     };
   });
 

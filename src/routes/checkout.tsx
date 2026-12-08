@@ -274,14 +274,15 @@ function CheckoutPage() {
   const submitLock = useRef(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  const [fulfillment, setFulfillment] = useState<"delivery" | "pickup">("delivery");
   const quoteItems = items.map(({ productId, variantId, quantity }) => ({
     productId,
     variantId,
     quantity,
   }));
   const priceQuote = useQuery({
-    queryKey: ["checkout-quote", JSON.stringify(quoteItems)],
-    queryFn: () => quoteFn({ data: { items: quoteItems } }),
+    queryKey: ["checkout-quote", fulfillment, JSON.stringify(quoteItems)],
+    queryFn: () => quoteFn({ data: { items: quoteItems, fulfillment } }),
     enabled: cartHydrated && items.length > 0,
     staleTime: 0,
     refetchOnWindowFocus: true,
@@ -292,7 +293,7 @@ function CheckoutPage() {
   }, [priceQuote.data, refreshPrices]);
 
   const total = subtotal();
-  const shipping = total > 50 ? 0 : SHIPPING_GROSS;
+  const shipping = fulfillment === "pickup" || total > 50 ? 0 : SHIPPING_GROSS;
   const grandTotal = total + shipping;
 
   const { data: addressesData } = useQuery({
@@ -335,6 +336,7 @@ function CheckoutPage() {
     if (draft) {
       setForm(draft.form);
       setBilling(draft.billing);
+      setFulfillment(draft.fulfillment);
       prefilledDefault.current = true;
       setDraftRestored(true);
     } else {
@@ -352,6 +354,7 @@ function CheckoutPage() {
         notes: "",
       });
       setBilling({ ...emptyBilling });
+      setFulfillment("delivery");
       prefilledDefault.current = false;
       setDraftRestored(false);
     }
@@ -362,8 +365,14 @@ function CheckoutPage() {
 
   useEffect(() => {
     if (authLoading || draftOwner !== owner) return;
-    saveCheckoutDraft({ owner, savedAt: Date.now(), form: { ...form, country: "DE" }, billing });
-  }, [authLoading, draftOwner, owner, form, billing]);
+    saveCheckoutDraft({
+      owner,
+      fulfillment,
+      savedAt: Date.now(),
+      form: { ...form, country: "DE" },
+      billing,
+    });
+  }, [authLoading, draftOwner, owner, form, billing, fulfillment]);
 
   useEffect(() => {
     if (!availability) return;
@@ -443,7 +452,7 @@ function CheckoutPage() {
     if (!form.customer_email.trim()) next.customer_email = t("checkout.errorRequired");
     else if (!EMAIL_RE.test(form.customer_email.trim()))
       next.customer_email = t("checkout.errorInvalidEmail");
-    if (availability?.phoneRequired && !form.customer_phone.trim())
+    if (fulfillment === "delivery" && availability?.phoneRequired && !form.customer_phone.trim())
       next.customer_phone = t("checkout.errorRequired");
     else if (
       form.customer_phone.trim() &&
@@ -490,13 +499,14 @@ function CheckoutPage() {
     setSubmitting(true);
 
     try {
-      const quote = await quoteFn({ data: { items: quoteItems } });
+      const quote = await quoteFn({ data: { items: quoteItems, fulfillment } });
       refreshPrices(quote.lines);
       if (Math.round(quote.total * 100) !== Math.round(grandTotal * 100)) {
         toast.info(t("checkout.basketRefreshed"));
         return;
       }
       const payload = {
+        fulfillment,
         billing,
         expectedTotal: grandTotal,
         customer_name: form.customer_name,
@@ -566,7 +576,9 @@ function CheckoutPage() {
       if (err instanceof Error && err.message === "Checkout expired. Start a new checkout.")
         forgetAttempt();
       if (err instanceof Error && err.message.includes("Prices changed")) {
-        const latest = await quoteFn({ data: { items: quoteItems } }).catch(() => null);
+        const latest = await quoteFn({ data: { items: quoteItems, fulfillment } }).catch(
+          () => null,
+        );
         if (latest) refreshPrices(latest.lines);
         forgetAttempt();
         toast.info(t("checkout.basketRefreshed"));
@@ -633,6 +645,7 @@ function CheckoutPage() {
                   notes: "",
                 });
                 setBilling({ ...emptyBilling });
+                setFulfillment("delivery");
                 setDraftRestored(false);
               }}
             >
@@ -664,10 +677,38 @@ function CheckoutPage() {
             </button>
           </p>
         )}
+        <fieldset className="mt-6 rounded-xl border border-gold/30 p-4">
+          <legend className="px-2 font-serif text-lg text-gold">
+            {t("checkout.fulfillmentTitle")}
+          </legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(["delivery", "pickup"] as const).map((method) => (
+              <label
+                key={method}
+                className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-lg border p-4 ${fulfillment === method ? "border-gold bg-gold/10" : "border-white/20"}`}
+              >
+                <input
+                  type="radio"
+                  name="fulfillment"
+                  value={method}
+                  checked={fulfillment === method}
+                  disabled={submitting}
+                  onChange={() => setFulfillment(method)}
+                  className="h-5 w-5 accent-gold"
+                />
+                <span>{t(`checkout.${method}Option`)}</span>
+              </label>
+            ))}
+          </div>
+          {fulfillment === "pickup" && (
+            <p className="mt-3 text-sm text-white/80">{t("checkout.pickupHelp")}</p>
+          )}
+        </fieldset>
         <div className="mt-6">
           <ExpressCheckout
             billing={billing}
             enabled={
+              fulfillment === "delivery" &&
               priceQuote.isSuccess &&
               BillingInputSchema.safeParse(billing).success &&
               cardEnabled &&
@@ -729,7 +770,7 @@ function CheckoutPage() {
                   onChange={(v) => set("customer_phone", v)}
                   autoComplete="tel"
                   error={errors.customer_phone}
-                  required={Boolean(availability?.phoneRequired)}
+                  required={fulfillment === "delivery" && Boolean(availability?.phoneRequired)}
                 />
               </div>
               <p className="mt-2 text-xs text-white/60">{t("checkout.phoneHelp")}</p>
@@ -737,10 +778,18 @@ function CheckoutPage() {
 
             <section>
               <h2 className="font-serif text-lg text-gold">
-                {t("checkout.shippingAddressSection")}
+                {t(
+                  fulfillment === "pickup"
+                    ? "checkout.pickupBillingAddress"
+                    : "checkout.shippingAddressSection",
+                )}
               </h2>
 
-              <p className="mt-2 text-xs text-white/60">{t("checkout.addressHelp")}</p>
+              <p className="mt-2 text-xs text-white/60">
+                {t(
+                  fulfillment === "pickup" ? "checkout.pickupBillingHelp" : "checkout.addressHelp",
+                )}
+              </p>
               {user && addresses.length > 0 && (
                 <label className="mt-3 block">
                   <span className="mb-1 block text-xs uppercase tracking-wider text-gold/70">
@@ -1031,7 +1080,7 @@ function CheckoutPage() {
                 <dd className="font-mono">€{total.toFixed(2)}</dd>
               </div>
               <div className="flex justify-between text-white/70">
-                <dt>{t("cart.shipping")}</dt>
+                <dt>{t(fulfillment === "pickup" ? "checkout.pickupLabel" : "cart.shipping")}</dt>
                 <dd className="font-mono">
                   {shipping === 0 ? t("cart.free") : `€${shipping.toFixed(2)}`}
                 </dd>
@@ -1043,7 +1092,9 @@ function CheckoutPage() {
             </dl>
 
             <p className="mt-4 text-xs text-white/60">{t("checkout.paymentSafety")}</p>
-            <p className="mt-3 text-xs text-gold">{t("checkout.deliveryEstimate")}</p>
+            <p className="mt-3 text-xs text-gold">
+              {t(fulfillment === "pickup" ? "checkout.pickupHelp" : "checkout.deliveryEstimate")}
+            </p>
             <PrivacyNotice purpose="checkout" />
             <button
               type="submit"

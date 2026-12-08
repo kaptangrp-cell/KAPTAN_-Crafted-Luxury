@@ -282,7 +282,15 @@
     "phoneHelp": "Only for questions about your delivery.",
     "phoneInvalid": "Enter a valid phone number or leave it blank.",
     "deliveryEstimate": "DHL · Estimated delivery: 3–5 working days after payment (Germany).",
-    "addressHelp": "Use your browser’s address autofill, choose a saved address, or enter your address manually."
+    "addressHelp": "Use your browser’s address autofill, choose a saved address, or enter your address manually.",
+    "fulfillmentTitle": "Delivery or pickup",
+    "deliveryOption": "DHL delivery",
+    "pickupOption": "Store pickup — free",
+    "pickupLabel": "Store pickup",
+    "pickupHelp": "Bahnhofstraße 36, 35037 Marburg · Monday–Friday, 09:00–17:00. Please wait for confirmation that your order is ready before collecting.",
+    "pickupBillingAddress": "Billing address",
+    "pickupBillingHelp": "Your address is needed for the invoice. This order will not be shipped.",
+    "pickupConfirmed": "Payment received. Collect from Bahnhofstraße 36, 35037 Marburg, Monday–Friday, 09:00–17:00. Please wait for confirmation that your order is ready."
   },
   "paypalReturn": {
     "missingToken": "Missing PayPal confirmation token.",

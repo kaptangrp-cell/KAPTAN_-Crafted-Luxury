@@ -56,7 +56,9 @@ function CheckoutComplete() {
             ? receipt.error.message
             : t(
                 paid
-                  ? "checkout.confirmedBody"
+                  ? receipt.data?.fulfillment === "pickup"
+                    ? "checkout.pickupConfirmed"
+                    : "checkout.confirmedBody"
                   : failed
                     ? "checkout.paymentFailedBody"
                     : "checkout.confirmingBody",

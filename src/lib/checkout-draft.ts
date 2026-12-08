@@ -6,6 +6,7 @@ const text = z.string().max(1000);
 export const CheckoutDraftSchema = z.object({
   owner: z.string(),
   savedAt: z.number(),
+  fulfillment: z.enum(["delivery", "pickup"]).default("delivery"),
   form: z.object({
     customer_name: text,
     customer_email: text,
